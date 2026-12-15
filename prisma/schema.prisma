@@ -1,0 +1,156 @@
+// JobTrail のスキーマ
+// - モデル名・フィールド名は TypeScript 側の慣習（PascalCase / camelCase）
+// - 実際のテーブル名・列名は @@map / @map で snake_case にする
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────── Auth.js が管理するテーブル ─────────────
+// フィールド名は @auth/prisma-adapter が前提とする名前のまま（変えると動かない）
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime? @map("email_verified")
+  image         String?
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  accounts     Account[]
+  sessions     Session[]
+  companies    Company[]
+  applications Application[]
+
+  @@map("users")
+}
+
+model Account {
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ───────────── アプリのテーブル ─────────────
+
+/// 選考状況。値は英語、画面では日本語ラベルを出す（STATUS_LABELS）
+enum ApplicationStatus {
+  CONSIDERING        // 検討中
+  APPLIED            // 応募済み
+  DOCUMENT_SCREENING // 書類選考
+  INTERVIEWING       // 面接中
+  OFFERED            // 内定
+  REJECTED           // 不採用
+  DECLINED           // 辞退
+}
+
+/// 選考ステップ1回ごとの結果
+enum InterviewResult {
+  PENDING // 結果待ち
+  PASSED  // 通過
+  FAILED  // 不通過
+}
+
+model Company {
+  id       String  @id @default(cuid())
+  userId   String  @map("user_id")
+  name     String
+  url      String?
+  industry String?
+  memo     String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@index([userId])
+  @@map("companies")
+}
+
+model Application {
+  id        String            @id @default(cuid())
+  userId    String            @map("user_id")
+  companyId String            @map("company_id")
+  position  String
+  status    ApplicationStatus @default(CONSIDERING)
+  source    String? // 応募経路（転職サイト、エージェント、リファラルなど）
+  appliedAt DateTime?         @map("applied_at") @db.Date
+  salaryMin Int?              @map("salary_min") // 万円
+  salaryMax Int?              @map("salary_max") // 万円
+  priority  Int               @default(2) // 1=高 2=中 3=低
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company    Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  interviews Interview[]
+
+  @@index([userId, status])
+  @@index([companyId])
+  @@map("applications")
+}
+
+/// 選考ステップ。user_id は持たず、application をたどって所有者を確かめる
+model Interview {
+  id            String          @id @default(cuid())
+  applicationId String          @map("application_id")
+  stage         String // 書類選考 / 一次面接 / 最終面接 など
+  scheduledAt   DateTime?       @map("scheduled_at")
+  result        InterviewResult @default(PENDING)
+  memo          String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId])
+  @@map("interviews")
+}

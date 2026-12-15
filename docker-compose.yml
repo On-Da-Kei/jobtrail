@@ -1,0 +1,20 @@
+name: jobtrail
+
+services:
+  db:
+    image: postgres:17
+    container_name: jobtrail-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jobtrail
+      POSTGRES_PASSWORD: jobtrail
+      POSTGRES_DB: jobtrail
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # 初回起動時だけ実行される：テスト用DBを作る
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+volumes:
+  db-data:
