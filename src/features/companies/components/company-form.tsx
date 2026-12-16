@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { FormField } from "@/components/form-field";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { CompanyFormState } from "../actions";
 import type { CompanyField } from "../schema";
@@ -25,11 +25,11 @@ export function CompanyForm({ action, defaultValues = {}, submitLabel }: Props) 
     <form action={formAction} className="max-w-xl space-y-5">
       {state.message && <p className="text-sm text-destructive">{state.message}</p>}
 
-      <Field label="企業名" htmlFor="name" required error={error("name")}>
+      <FormField label="企業名" htmlFor="name" required error={error("name")}>
         <Input id="name" name="name" defaultValue={value("name")} aria-invalid={!!error("name")} />
-      </Field>
+      </FormField>
 
-      <Field label="URL" htmlFor="url" error={error("url")}>
+      <FormField label="URL" htmlFor="url" error={error("url")}>
         <Input
           id="url"
           name="url"
@@ -38,9 +38,9 @@ export function CompanyForm({ action, defaultValues = {}, submitLabel }: Props) 
           defaultValue={value("url")}
           aria-invalid={!!error("url")}
         />
-      </Field>
+      </FormField>
 
-      <Field label="業界" htmlFor="industry" error={error("industry")}>
+      <FormField label="業界" htmlFor="industry" error={error("industry")}>
         <Input
           id="industry"
           name="industry"
@@ -48,9 +48,9 @@ export function CompanyForm({ action, defaultValues = {}, submitLabel }: Props) 
           defaultValue={value("industry")}
           aria-invalid={!!error("industry")}
         />
-      </Field>
+      </FormField>
 
-      <Field label="メモ" htmlFor="memo" error={error("memo")}>
+      <FormField label="メモ" htmlFor="memo" error={error("memo")}>
         <Textarea
           id="memo"
           name="memo"
@@ -58,7 +58,7 @@ export function CompanyForm({ action, defaultValues = {}, submitLabel }: Props) 
           defaultValue={value("memo")}
           aria-invalid={!!error("memo")}
         />
-      </Field>
+      </FormField>
 
       <div className="flex gap-3">
         <Button type="submit" disabled={pending}>
@@ -69,30 +69,5 @@ export function CompanyForm({ action, defaultValues = {}, submitLabel }: Props) 
         </Link>
       </div>
     </form>
-  );
-}
-
-function Field({
-  label,
-  htmlFor,
-  required,
-  error,
-  children,
-}: {
-  label: string;
-  htmlFor: string;
-  required?: boolean;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={htmlFor}>
-        {label}
-        {required && <span className="text-destructive">*</span>}
-      </Label>
-      {children}
-      {error && <p className="text-sm text-destructive">{error}</p>}
-    </div>
   );
 }

@@ -41,3 +41,34 @@ export function pickValues<Field extends string>(
   }
   return values;
 }
+
+/**
+ * フォームの任意の整数項目（年収など）。空欄なら null（0 にはしない）。
+ * 数字以外・マイナス・小数・上限超えはエラー
+ */
+export const optionalInt = (max: number) =>
+  z
+    .string()
+    .nullish()
+    .transform((v) => v?.trim() || null)
+    .pipe(
+      z
+        .string()
+        .regex(/^\d+$/, "0以上の整数で入力してください")
+        .transform(Number)
+        .pipe(z.number().max(max, `${max}以下で入力してください`))
+        .nullable(),
+    );
+
+/** フォームの任意の日付項目（"2026-12-01"）。空欄なら null、日付は UTC の 0 時として扱う */
+export const optionalDate = () =>
+  z
+    .string()
+    .nullish()
+    .transform((v) => v?.trim() || null)
+    .pipe(
+      z.iso
+        .date({ error: "日付を正しく入力してください" })
+        .transform((v) => new Date(`${v}T00:00:00Z`))
+        .nullable(),
+    );

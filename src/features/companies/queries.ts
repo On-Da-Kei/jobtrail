@@ -40,3 +40,12 @@ export async function deleteCompany(userId: string, id: string): Promise<boolean
   const { count } = await prisma.company.deleteMany({ where: { id, userId } });
   return count > 0;
 }
+
+/** 応募フォームの「企業」選択肢（自分の企業だけ） */
+export async function listCompanyOptions(userId: string) {
+  return prisma.company.findMany({
+    where: { userId },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
+}
