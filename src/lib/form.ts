@@ -1,0 +1,43 @@
+import { z } from "zod";
+
+/**
+ * フォームの任意テキスト項目。前後の空白を取り除き、空欄なら null にする
+ * （空文字 "" と「未入力」を DB で区別しないため）
+ */
+export const optionalText = (max: number) =>
+  z
+    .string()
+    .nullish()
+    .transform((v) => v?.trim() || null)
+    .pipe(z.string().max(max, `${max}文字以内で入力してください`).nullable());
+
+/** フォームの必須テキスト項目。前後の空白を取り除いてから空欄かどうかを調べる */
+export const requiredText = (label: string, max: number) =>
+  z
+    .string({ error: `${label}を入力してください` })
+    .trim()
+    .min(1, `${label}を入力してください`)
+    .max(max, `${max}文字以内で入力してください`);
+
+/** Server Action がフォームに返す状態 */
+export type FormState<Field extends string> = {
+  /** 項目ごとのエラーメッセージ */
+  errors?: Partial<Record<Field, string[]>>;
+  /** フォーム全体へのメッセージ */
+  message?: string;
+  /** エラー時に入力内容を戻すための値（React 19 は送信後にフォームをリセットするため） */
+  values?: Partial<Record<Field, string>>;
+};
+
+/** FormData から指定した項目を文字列で取り出す（エラー時に入力内容を戻すため） */
+export function pickValues<Field extends string>(
+  formData: FormData,
+  fields: readonly Field[],
+): Partial<Record<Field, string>> {
+  const values: Partial<Record<Field, string>> = {};
+  for (const field of fields) {
+    const v = formData.get(field);
+    if (typeof v === "string") values[field] = v;
+  }
+  return values;
+}
