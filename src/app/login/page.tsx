@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -8,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { signInWithGitHub, signInWithGoogle } from "@/features/auth/actions";
+import { LoginError } from "@/features/auth/components/login-error";
 
 export const metadata: Metadata = { title: "ログイン | JobTrail" };
 
@@ -20,6 +22,10 @@ export default function LoginPage() {
           <CardDescription>応募から内定までの流れを管理する</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
+          {/* URL の ?error= を読む部分だけを Suspense で囲み、画面の他の部分は事前に生成しておく */}
+          <Suspense fallback={null}>
+            <LoginError />
+          </Suspense>
           <form action={signInWithGitHub}>
             <Button type="submit" variant="outline" className="w-full">
               GitHub でログイン

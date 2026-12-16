@@ -17,7 +17,8 @@ export const STATUS_LABELS: Record<ApplicationStatus, string> = {
 export const STATUSES = Object.keys(STATUS_LABELS) as ApplicationStatus[];
 
 export function isApplicationStatus(value: unknown): value is ApplicationStatus {
-  return typeof value === "string" && value in STATUS_LABELS;
+  // "toString" in {} は true になるので in は使わない。自分で定義したキーだけを見る
+  return typeof value === "string" && Object.hasOwn(STATUS_LABELS, value);
 }
 
 /** 優先度（1=高 2=中 3=低） */

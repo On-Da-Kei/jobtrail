@@ -45,13 +45,14 @@ export function pickValues<Field extends string>(
 
 /**
  * フォームの任意の整数項目（年収など）。空欄なら null（0 にはしない）。
+ * 全角数字（６００）やカンマ区切り（1,000）は半角の数字に直してから調べる。
  * 数字以外・マイナス・小数・上限超えはエラー
  */
 export const optionalInt = (max: number) =>
   z
     .string()
     .nullish()
-    .transform((v) => v?.trim() || null)
+    .transform((v) => v?.normalize("NFKC").replace(/,/g, "").trim() || null)
     .pipe(
       z
         .string()

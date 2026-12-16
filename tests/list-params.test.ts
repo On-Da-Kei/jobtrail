@@ -33,3 +33,13 @@ describe("parseListParams（一覧の URL パラメータ）", () => {
     });
   });
 });
+
+describe("parseListParams：オブジェクトの組み込みのキー名", () => {
+  // "toString" in {} は true になる。これを選考状況として通すと、DB への問い合わせでエラーになり画面が落ちる
+  it.each(["toString", "constructor", "__proto__", "hasOwnProperty"])(
+    "status=%s は無視する",
+    (status) => {
+      expect(parseListParams({ status })).toEqual({ sort: "updatedAt", order: "desc" });
+    },
+  );
+});

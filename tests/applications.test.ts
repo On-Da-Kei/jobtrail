@@ -57,6 +57,12 @@ describe("applicationSchema（入力チェック）", () => {
     }
   });
 
+  it("全角数字やカンマ区切りの年収も受け付ける（日本語入力のまま打った場合）", () => {
+    const result = applicationSchema.parse(formValues({ salaryMin: "６００", salaryMax: "1,000" }));
+    expect(result.salaryMin).toBe(600);
+    expect(result.salaryMax).toBe(1000);
+  });
+
   it("存在しない選考状況・優先度はエラー", () => {
     expect(applicationSchema.safeParse(formValues({ status: "HIRED" })).success).toBe(false);
     expect(applicationSchema.safeParse(formValues({ priority: "5" })).success).toBe(false);

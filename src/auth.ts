@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import GitHub from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
+import { fetchGitHubEmails, isEmailVerified } from "@/features/auth/verify-email";
 import { prisma } from "@/lib/db";
 
 // AUTH_GITHUB_ID / AUTH_GITHUB_SECRET / AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET / AUTH_SECRET は
@@ -10,12 +11,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
   providers: [
     // 同じメールアドレスなら GitHub と Google を同じユーザーとして扱う。
-    // どちらのプロバイダもメールアドレスの所有を確認済みなので、乗っ取りのリスクは低い
+    // これが安全なのは「メールアドレスの持ち主だとプロバイダが確認済み」のときだけなので、
+    // 下の signIn コールバックで確認済みでないログインを拒否している
     GitHub({ allowDangerousEmailAccountLinking: true }),
     Google({ allowDangerousEmailAccountLinking: true }),
   ],
-  pages: { signIn: "/login" },
+  // ログインを拒否したとき（AccessDenied など）も /login に戻し、そこでメッセージを出す
+  pages: { signIn: "/login", error: "/login" },
   callbacks: {
+    // アカウントをつなぐ前に呼ばれる。false を返すとログインさせない
+    async signIn({ account, profile, user }) {
+      if (!account) return false;
+      return isEmailVerified({
+        provider: account.provider,
+        email: user.email,
+        profile: profile as Record<string, unknown> | undefined,
+        fetchGitHubEmails: () => fetchGitHubEmails(account.access_token),
+      });
+    },
     // DB セッション方式では user（DBの行）が渡されるので、その id をセッションに載せる
     session({ session, user }) {
       session.user.id = user.id;
