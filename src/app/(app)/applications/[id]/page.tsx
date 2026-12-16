@@ -9,7 +9,8 @@ import { formatSalary } from "@/features/applications/format";
 import { getOwnedApplication } from "@/features/applications/queries";
 import { PRIORITY_LABELS } from "@/features/applications/status";
 import { requireUser } from "@/lib/auth-guard";
-import { formatJstDate } from "@/lib/datetime";
+import { InterviewList } from "@/features/interviews/components/interview-list";
+import { formatJst, formatJstDate, toJstDateTimeInputValue } from "@/lib/datetime";
 
 export const metadata: Metadata = { title: "応募の詳細 | JobTrail" };
 
@@ -83,17 +84,17 @@ async function ApplicationDetail({ params }: { params: Params }) {
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">選考ステップ</h2>
-        {application.interviews.length === 0 ? (
-          <p className="text-sm text-muted-foreground">まだ選考ステップはありません。</p>
-        ) : (
-          <ul className="space-y-2">
-            {application.interviews.map((i) => (
-              <li key={i.id} className="rounded-lg border p-3 text-sm">
-                {i.stage}
-              </li>
-            ))}
-          </ul>
-        )}
+        <InterviewList
+          applicationId={application.id}
+          interviews={application.interviews.map((i) => ({
+            id: i.id,
+            stage: i.stage,
+            scheduledLabel: i.scheduledAt ? formatJst(i.scheduledAt) : null,
+            scheduledInput: toJstDateTimeInputValue(i.scheduledAt),
+            result: i.result,
+            memo: i.memo,
+          }))}
+        />
       </section>
     </div>
   );

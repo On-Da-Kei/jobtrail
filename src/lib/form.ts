@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseJstDateTime } from "./datetime";
 
 /**
  * フォームの任意テキスト項目。前後の空白を取り除き、空欄なら null にする
@@ -70,5 +71,23 @@ export const optionalDate = () =>
       z.iso
         .date({ error: "日付を正しく入力してください" })
         .transform((v) => new Date(`${v}T00:00:00Z`))
+        .nullable(),
+    );
+
+/**
+ * フォームの任意の日時項目（<input type="datetime-local"> の "2026-12-20T10:00"）。
+ * 日本時間として解釈する。空欄なら null
+ */
+export const optionalJstDateTime = () =>
+  z
+    .string()
+    .nullish()
+    .transform((v) => v?.trim() || null)
+    .pipe(
+      z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "日時を正しく入力してください")
+        .transform(parseJstDateTime)
+        .refine((d) => !Number.isNaN(d.getTime()), "日時を正しく入力してください")
         .nullable(),
     );

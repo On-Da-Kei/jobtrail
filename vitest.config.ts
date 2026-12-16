@@ -4,6 +4,9 @@ import { parse } from "dotenv";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
+// 本番（Vercel）と同じく UTC で動かす。PC の時刻帯に左右されず、日時のずれを見つけられる
+process.env.TZ = "UTC";
+
 // テストは必ずテスト用DB（.env.test）に向ける
 const testEnv = parse(readFileSync(".env.test"));
 
