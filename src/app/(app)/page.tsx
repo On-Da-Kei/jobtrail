@@ -1,20 +1,123 @@
+import Link from "next/link";
 import { Suspense } from "react";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { buildListHref } from "@/features/applications/list-params";
+import { STATUSES, STATUS_LABELS } from "@/features/applications/status";
+import { getStatusCounts, getUpcomingInterviews } from "@/features/dashboard/queries";
 import { requireUser } from "@/lib/auth-guard";
+import { formatJst } from "@/lib/datetime";
 
-// ダッシュボード（中身は Task 7 で作る）
-// 見出しはすぐに表示し、ログイン情報が必要な部分だけを Suspense の中で読み込む
+// 見出しはすぐに表示し、データが必要な2つの欄はそれぞれ Suspense の中で読み込む。
+// 2つの欄は並行して読み込まれ、準備ができた方から表示される。
+// （requireUser は cache() 済みなので、2か所で呼んでもセッションの確認は1回）
 export default function DashboardPage() {
   return (
-    <div className="space-y-2">
-      <h1 className="text-2xl font-semibold">ダッシュボード</h1>
-      <Suspense fallback={<p className="text-muted-foreground">読み込み中…</p>}>
-        <Welcome />
-      </Suspense>
+    <div className="space-y-8">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">ダッシュボード</h1>
+        <Link href="/applications/new" className={buttonVariants()}>
+          応募を追加
+        </Link>
+      </div>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">応募のサマリー</h2>
+        <Suspense fallback={<p className="text-sm text-muted-foreground">読み込み中…</p>}>
+          <StatusSummary />
+        </Suspense>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">直近の面接</h2>
+        <Suspense fallback={<p className="text-sm text-muted-foreground">読み込み中…</p>}>
+          <UpcomingInterviews />
+        </Suspense>
+      </section>
     </div>
   );
 }
 
-async function Welcome() {
+async function StatusSummary() {
   const user = await requireUser();
-  return <p className="text-muted-foreground">ようこそ、{user.name ?? user.email} さん</p>;
+  const counts = await getStatusCounts(user.id);
+  const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+  const inProgress = counts.APPLIED + counts.DOCUMENT_SCREENING + counts.INTERVIEWING;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <SummaryCard label="応募の合計" value={total} href="/applications" />
+        <SummaryCard
+          label="選考中（応募済み〜面接中）"
+          value={inProgress}
+          // 一覧は選考状況を1つずつしか絞り込めないので、全体の一覧へ
+          href="/applications"
+        />
+        <SummaryCard
+          label="内定"
+          value={counts.OFFERED}
+          href={buildListHref({ status: "OFFERED", sort: "updatedAt", order: "desc" })}
+        />
+      </div>
+
+      <ul className="flex flex-wrap gap-2 text-sm">
+        {STATUSES.map((s) => (
+          <li key={s}>
+            <Link
+              href={buildListHref({ status: s, sort: "updatedAt", order: "desc" })}
+              className="inline-flex items-center gap-2 rounded-md border px-3 py-1 hover:bg-muted"
+            >
+              <span className="text-muted-foreground">{STATUS_LABELS[s]}</span>
+              <span className="font-semibold tabular-nums">{counts[s]}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function SummaryCard({ label, value, href }: { label: string; value: number; href: string }) {
+  return (
+    <Link href={href} className="block rounded-xl transition-colors hover:bg-muted/50">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm font-normal text-muted-foreground">{label}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-3xl font-semibold tabular-nums">{value}</p>
+        </CardContent>
+      </Card>
+    </Link>
+  );
+}
+
+async function UpcomingInterviews() {
+  const user = await requireUser();
+  // requireUser() の中で connection() を呼んでいるので、ここで現在時刻を使っても
+  // 事前生成（prerender）の値として固定されることはない
+  const interviews = await getUpcomingInterviews(user.id, new Date());
+
+  if (interviews.length === 0) {
+    return <p className="text-sm text-muted-foreground">予定されている面接はありません。</p>;
+  }
+
+  return (
+    <ul className="divide-y rounded-lg border">
+      {interviews.map((i) => (
+        <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 text-sm">
+          {/* scheduledAt は where 条件（gte: now）により必ず値がある */}
+          <span className="font-medium tabular-nums">{formatJst(i.scheduledAt!)}</span>
+          <span>{i.stage}</span>
+          <Link
+            href={`/applications/${i.application.id}`}
+            className="text-muted-foreground underline-offset-4 hover:underline"
+          >
+            {i.application.company.name} / {i.application.position}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
 }
