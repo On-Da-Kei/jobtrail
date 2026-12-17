@@ -42,3 +42,15 @@ export function toJstDateTimeInputValue(d: Date | null): string {
   // 9時間進めてから UTC として文字列にすると、日本時間の年月日・時刻になる
   return new Date(d.getTime() + JST_OFFSET_MS).toISOString().slice(0, 16);
 }
+
+const timeFormatter = new Intl.DateTimeFormat("ja-JP", {
+  timeZone: "Asia/Tokyo",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** 時刻だけを日本時間の "14:00" 形式で表示する */
+export function formatJstTime(d: Date): string {
+  return timeFormatter.format(d);
+}
