@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 // Auth.js がログインを拒否したとき、/login?error=... に戻ってくる
 const MESSAGES: Record<string, string> = {
   AccessDenied:
-    "ログインできませんでした。メールアドレスが確認済み（verified）のアカウントでログインしてください。",
+    "このアカウントではログインできません。利用を許可されたメールアドレスで、確認済み（verified）のアカウントを使ってください。",
 };
 
 export function LoginError() {

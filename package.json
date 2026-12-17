@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:db:prepare": "cross-env DOTENV_CONFIG_PATH=.env.test prisma migrate deploy",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "vercel-build": "prisma generate && node scripts/migrate-production.mjs && next build"
   },
   "dependencies": {
     "@auth/prisma-adapter": "2.11.3",

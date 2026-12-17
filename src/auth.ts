@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import GitHub from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
+import { isEmailAllowed } from "@/features/auth/allowlist";
 import { fetchGitHubEmails, isEmailVerified } from "@/features/auth/verify-email";
 import { prisma } from "@/lib/db";
 
@@ -22,6 +23,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // アカウントをつなぐ前に呼ばれる。false を返すとログインさせない
     async signIn({ account, profile, user }) {
       if (!account) return false;
+      // 1. 利用を許可したメールアドレスか（環境変数 ALLOWED_EMAILS）
+      if (!isEmailAllowed(user.email, process.env.ALLOWED_EMAILS)) return false;
+      // 2. そのアドレスの持ち主だと、プロバイダが確認済みか
       return isEmailVerified({
         provider: account.provider,
         email: user.email,

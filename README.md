@@ -1,31 +1,90 @@
 # JobTrail
 
-転職活動の「応募から内定まで（trail）」を管理するWebアプリです。
+就職・転職活動の応募状況を管理する Web アプリです。企業、応募、選考ステップ（面接の日時・結果・メモ）を記録し、「今どの企業がどこまで進んでいるか」「次の面接はいつか」をひと目で確認できます。
 
-> 開発中です。詳しい説明・スクリーンショット・起動手順はデプロイ後に追記します。
+## 主な機能
+
+- GitHub / Google でのログイン（同じメールアドレスなら同じユーザーとして扱う）
+- 企業の登録・編集・削除
+- 応募の登録・編集・削除（ポジション、選考状況、応募経路、応募日、希望年収、優先度）
+- 応募一覧の絞り込み（選考状況）と並び替え（更新日・応募日・優先度）
+- 選考ステップの追加・編集・削除（日時は日本時間で入力・表示）
+- ダッシュボード（選考状況ごとの件数、直近の面接5件）
 
 ## 技術構成
 
-- Next.js（App Router / Server Actions）+ TypeScript
-- PostgreSQL + Prisma
-- Auth.js（GitHub / Google ログイン）
-- Tailwind CSS + shadcn/ui
-- Vitest
+| 分類 | 使用技術 |
+|---|---|
+| フレームワーク | Next.js 16（App Router, Server Actions, Cache Components） / React 19 / TypeScript |
+| データベース | PostgreSQL（開発：Docker、本番：Neon） / Prisma 7（`@prisma/adapter-pg`） |
+| 認証 | Auth.js v5（GitHub / Google, DB セッション） |
+| UI | Tailwind CSS / shadcn/ui |
+| 入力チェック | zod |
+| テスト | Vitest（テスト専用の PostgreSQL に対して実行） |
+| デプロイ | Vercel |
 
-## 開発
+## 設計で工夫した点
+
+### 1. 他人のデータには絶対に触れない
+
+すべてのデータ操作で「ログイン中のユーザーのものか」を確かめています。
+
+- DB に問い合わせる関数は、必ず最初の引数に `userId` を受け取り、`where` に含める
+- 更新・削除は `updateMany` / `deleteMany({ where: { id, userId } })` で行い、件数が 0 なら「見つからない」として扱う。確認と更新の間にすき間ができず、1回の SQL で済む
+- 選考ステップのテーブルは `user_id` を持たず、`application: { userId }` と親の応募をたどって持ち主を確かめる
+- 他人のデータと存在しないデータは区別せず、どちらも 404 にする（ID が存在するかどうかも漏らさない）
+- Server Action に渡る ID（`.bind(null, id)` の値やフォームの `companyId`）はブラウザ側で書き換えられる前提で扱い、毎回サーバーで持ち主を確かめる。応募を他人の企業に付け替えることもできない
+- ログインの確認はレイアウトではなく、各ページのデータを読む部分と各 Server Action で行う
+
+これらは、実際の DB に別ユーザーのデータを入れて確かめるテストで保証しています（`tests/`）。
+
+### 2. アカウントリンクを安全にする
+
+同じメールアドレスの GitHub と Google を同じユーザーとして扱うので、「メールアドレスの持ち主だとプロバイダが確認済み」でなければログインさせません。Auth.js の GitHub プロバイダは、公開メールがないとき `verified` を見ずにアドレスを選ぶため、`signIn` コールバックで GitHub の `/user/emails` を自分で確かめています（`src/features/auth/verify-email.ts`）。
+
+また、環境変数 `ALLOWED_EMAILS` で、ログインできるメールアドレスを限定できます。未設定なら誰もログインできず、設定し忘れても全世界に開かないようにしています。
+
+### 3. 日時のずれを防ぐ
+
+Vercel のサーバーは UTC で動くため、`new Date("2026-12-20T10:00")` のように書くと、日本時間と9時間ずれます。入力は `+09:00` を付けて日本時間として解釈して UTC で保存し、表示は `Intl.DateTimeFormat` の `timeZone: "Asia/Tokyo"` で日本時間に戻しています。テストは常に `TZ=UTC` で実行し、本番と同じ条件で確かめています。
+
+### 4. 画面の骨組みをすぐに表示する
+
+各ページは、見出しやボタンなどデータに依存しない部分をすぐに表示し、データを読む部分だけを `<Suspense>` で囲んでいます（Next.js の Cache Components）。ダッシュボードの2つの欄は並行して読み込まれます。
+
+## ローカルでの起動
+
+必要なもの：Node.js 22 以上、Docker
 
 ```bash
-docker compose up -d          # PostgreSQL を起動（開発用DBとテスト用DB）
-cp .env.example .env          # 値を確認・記入
-npm install                   # prisma generate も自動で実行される
-npx prisma migrate dev        # 開発用DBにテーブルを作る
-npm run dev                   # http://localhost:3000
+npm install
+cp .env.example .env     # 値を埋める（AUTH_SECRET は npx auth secret で生成）
+docker compose up -d     # PostgreSQL（開発用 jobtrail とテスト用 jobtrail_test）
+npx prisma migrate dev   # テーブルを作る
+npm run dev              # http://localhost:3000
 ```
 
-テスト:
+OAuth アプリのコールバック URL は次のとおりです。
+
+- GitHub：`http://localhost:3000/api/auth/callback/github`
+- Google：`http://localhost:3000/api/auth/callback/google`
+
+## テスト
 
 ```bash
-# .env.test に DATABASE_URL=postgresql://jobtrail:jobtrail@localhost:5432/jobtrail_test を書く
-npm run test:db:prepare       # テスト用DBにマイグレーションを適用
+# .env.test に DATABASE_URL（DB 名が jobtrail_test のもの）を書いておく
+npm run test:db:prepare  # テスト用 DB にテーブルを作る
 npm test
 ```
+
+テスト用の DB は毎回中身を消すため、DB 名に `_test` が含まれていないと実行を拒否します。
+
+## デプロイ（Vercel + Neon）
+
+- Vercel では `vercel-build` スクリプトが使われ、本番のデプロイのときだけ `prisma migrate deploy` を実行する（プレビューのデプロイで本番の DB を書き換えないため）
+- 環境変数：`DATABASE_URL`（Neon の接続プールの URL）、`DIRECT_URL`（直接接続の URL）、`AUTH_SECRET`、`AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET`、`AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`、`ALLOWED_EMAILS`
+- 本番用の OAuth のコールバック URL：`https://<ドメイン>/api/auth/callback/github`、`https://<ドメイン>/api/auth/callback/google`
+
+## 今後の予定
+
+カンバン表示、タスクと締め切り、統計、カレンダー、CI
