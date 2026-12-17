@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buildListHref } from "@/features/applications/list-params";
-import { STATUSES, STATUS_LABELS } from "@/features/applications/status";
+import { IN_PROGRESS, IN_PROGRESS_STATUSES, STATUSES, STATUS_LABELS } from "@/features/applications/status";
 import { getStatusCounts, getUpcomingInterviews } from "@/features/dashboard/queries";
 import { TaskRows } from "@/features/tasks/components/task-rows";
 import { DUE_SOON_DAYS } from "@/features/tasks/due";
@@ -58,7 +58,7 @@ async function StatusSummary() {
   const user = await requireUser();
   const counts = await getStatusCounts(user.id);
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
-  const inProgress = counts.APPLIED + counts.DOCUMENT_SCREENING + counts.INTERVIEWING;
+  const inProgress = IN_PROGRESS_STATUSES.reduce((sum, s) => sum + counts[s], 0);
 
   return (
     <div className="space-y-4">
@@ -67,8 +67,7 @@ async function StatusSummary() {
         <SummaryCard
           label="選考中（応募済み〜面接中）"
           value={inProgress}
-          // 一覧は選考状況を1つずつしか絞り込めないので、全体の一覧へ
-          href="/applications"
+          href={buildListHref({ status: IN_PROGRESS, sort: "updatedAt", order: "desc" })}
         />
         <SummaryCard
           label="内定"

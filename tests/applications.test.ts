@@ -164,3 +164,18 @@ describe("応募の queries（所有者チェック）", () => {
     expect(list.map((x) => x.position)).toEqual(["12/10", "12/1", "未入力"]);
   });
 });
+
+describe("listApplications の「選考中」の絞り込み", () => {
+  beforeEach(resetDb);
+
+  it("応募済み・書類選考・面接中だけを返す", async () => {
+    const { listApplications } = await import("@/features/applications/queries");
+    const user = await createUser();
+    const company = await prisma.company.create({ data: { userId: user.id, name: "会社" } });
+    for (const status of ["CONSIDERING", "APPLIED", "DOCUMENT_SCREENING", "INTERVIEWING", "OFFERED", "REJECTED"] as const) {
+      await prisma.application.create({ data: { userId: user.id, companyId: company.id, position: status, status } });
+    }
+    const rows = await listApplications(user.id, { status: "IN_PROGRESS", sort: "updatedAt", order: "desc" });
+    expect(rows.map((r) => r.status).sort()).toEqual(["APPLIED", "DOCUMENT_SCREENING", "INTERVIEWING"]);
+  });
+});

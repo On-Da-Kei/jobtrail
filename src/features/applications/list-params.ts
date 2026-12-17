@@ -1,11 +1,11 @@
-import { isApplicationStatus, type ApplicationStatus } from "./status";
+import { IN_PROGRESS, isApplicationStatus, type StatusFilter } from "./status";
 
 export const SORT_KEYS = ["updatedAt", "appliedAt", "priority"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 export type SortOrder = "asc" | "desc";
 
 export type ListParams = {
-  status?: ApplicationStatus;
+  status?: StatusFilter;
   sort: SortKey;
   order: SortOrder;
 };
@@ -35,7 +35,7 @@ export function parseListParams(sp: SearchParams): ListParams {
     orderRaw === "asc" || orderRaw === "desc" ? orderRaw : DEFAULT_ORDER[sort];
 
   return {
-    ...(isApplicationStatus(status) ? { status } : {}),
+    ...(isApplicationStatus(status) || status === IN_PROGRESS ? { status } : {}),
     sort,
     order,
   };

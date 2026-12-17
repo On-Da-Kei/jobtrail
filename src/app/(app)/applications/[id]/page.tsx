@@ -84,6 +84,13 @@ async function ApplicationDetail({ params }: { params: Params }) {
         <Item label="更新日">{formatJstDate(application.updatedAt)}</Item>
       </dl>
 
+      {company.memo && (
+        <section className="space-y-1">
+          <h2 className="text-sm text-muted-foreground">企業のメモ</h2>
+          <p className="rounded-lg bg-muted/50 p-3 text-sm whitespace-pre-wrap">{company.memo}</p>
+        </section>
+      )}
+
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">選考ステップ</h2>
         <InterviewList

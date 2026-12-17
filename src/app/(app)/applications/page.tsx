@@ -21,7 +21,14 @@ import {
   type SortKey,
 } from "@/features/applications/list-params";
 import { listApplications } from "@/features/applications/queries";
-import { PRIORITY_LABELS, STATUSES, STATUS_LABELS } from "@/features/applications/status";
+import {
+  IN_PROGRESS,
+  PRIORITY_LABELS,
+  STATUSES,
+  STATUS_FILTER_LABELS,
+  STATUS_LABELS,
+  type StatusFilter as StatusFilterValue,
+} from "@/features/applications/status";
 import { requireUser } from "@/lib/auth-guard";
 import { formatJstDate } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
@@ -63,7 +70,7 @@ async function ApplicationList({ searchParams }: { searchParams: SearchParams })
       {applications.length === 0 ? (
         <p className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
           {params.status
-            ? `「${STATUS_LABELS[params.status]}」の応募はありません。`
+            ? `「${STATUS_FILTER_LABELS[params.status]}」の応募はありません。`
             : "まだ応募が登録されていません。「応募を追加」から登録しましょう。"}
         </p>
       ) : (
@@ -105,7 +112,11 @@ async function ApplicationList({ searchParams }: { searchParams: SearchParams })
 }
 
 function StatusFilter({ params }: { params: ListParams }) {
-  const options = [{ value: undefined, label: "すべて" }, ...STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] }))];
+  const options: { value: StatusFilterValue | undefined; label: string }[] = [
+    { value: undefined, label: "すべて" },
+    { value: IN_PROGRESS, label: STATUS_FILTER_LABELS.IN_PROGRESS },
+    ...STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] })),
+  ];
   return (
     <nav aria-label="選考状況で絞り込み" className="flex flex-wrap gap-2">
       {options.map((o) => {

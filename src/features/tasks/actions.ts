@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-guard";
 import { pickValues, type FormState } from "@/lib/form";
+import { isId } from "@/lib/ids";
 import { createTask, deleteTask, setTaskCompleted, updateTask } from "./queries";
 import { TASK_FIELDS, taskSchema, type TaskField } from "./schema";
 
@@ -14,10 +15,7 @@ export type TaskFormState = FormState<TaskField> & {
 
 export type ToggleResult = { ok: true } | { ok: false; message: string };
 
-// Server Action は誰でも直接呼び出せる。bind した ID も含め、引数はブラウザから
-// 好きな値に書き換えて送れる前提で扱う。ID は「空でない文字列」かを先に確かめる
-// （オブジェクトが届くと、Prisma の where に条件として入り込んでしまうため）
-const isId = (v: unknown): v is string => typeof v === "string" && v !== "";
+// Server Action は誰でも直接呼び出せる。bind した ID も含め、引数は書き換えられる前提で isId で確かめる
 
 function parse(formData: FormData) {
   return taskSchema.safeParse(Object.fromEntries(TASK_FIELDS.map((f) => [f, formData.get(f)])));

@@ -3,6 +3,7 @@ import type { ApplicationStatus } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
 import type { ListParams } from "./list-params";
 import type { ApplicationInput } from "./schema";
+import { IN_PROGRESS, IN_PROGRESS_STATUSES } from "./status";
 
 // すべての関数が第1引数に userId を受け取り、必ず where 条件に入れる。
 // 他人のデータは「存在しない」のと同じ結果（null / false / NOT_FOUND）を返す。
@@ -15,7 +16,14 @@ export async function listApplications(userId: string, params: ListParams) {
       : { [params.sort]: params.order };
 
   return prisma.application.findMany({
-    where: { userId, ...(params.status ? { status: params.status } : {}) },
+    where: {
+      userId,
+      ...(params.status === IN_PROGRESS
+        ? { status: { in: IN_PROGRESS_STATUSES } }
+        : params.status
+          ? { status: params.status }
+          : {}),
+    },
     orderBy: [orderBy, { updatedAt: "desc" }],
     include: { company: { select: { id: true, name: true } } },
   });

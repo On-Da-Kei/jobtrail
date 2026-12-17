@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-guard";
 import { pickValues, type FormState } from "@/lib/form";
+import { isId } from "@/lib/ids";
 import {
   createApplication,
   deleteApplication,
@@ -17,7 +18,7 @@ import { isApplicationStatus } from "./status";
 export type ApplicationFormState = FormState<ApplicationField>;
 
 // Server Action は誰でも直接呼び出せるので、毎回 requireUser() でログインを確かめる。
-// 送られてきた companyId や bind した id は書き換えられる前提で、所有者チェックは queries が行う。
+// 送られてきた companyId や bind した id は書き換えられる前提で、id は isId で型を確かめ、所有者チェックは queries が行う。
 
 function parse(formData: FormData) {
   return applicationSchema.safeParse(
@@ -49,7 +50,7 @@ export async function createApplicationAction(
 }
 
 export async function updateApplicationAction(
-  id: string,
+  id: unknown,
   _prev: ApplicationFormState,
   formData: FormData,
 ): Promise<ApplicationFormState> {
@@ -57,6 +58,7 @@ export async function updateApplicationAction(
   const values = pickValues(formData, APPLICATION_FIELDS);
   const parsed = parse(formData);
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors, values };
+  if (!isId(id)) return { message: "応募が見つかりませんでした", values };
 
   const result = await updateApplication(user.id, id, parsed.data);
   if (!result.ok) {
@@ -70,9 +72,9 @@ export async function updateApplicationAction(
   redirect(`/applications/${id}`);
 }
 
-export async function deleteApplicationAction(id: string): Promise<void> {
+export async function deleteApplicationAction(id: unknown): Promise<void> {
   const user = await requireUser();
-  await deleteApplication(user.id, id);
+  if (isId(id)) await deleteApplication(user.id, id);
   revalidateLists();
   redirect("/applications");
 }
@@ -86,7 +88,7 @@ export type MoveResult = { ok: true } | { ok: false; message: string };
  */
 export async function moveApplicationAction(id: unknown, status: unknown): Promise<MoveResult> {
   const user = await requireUser();
-  if (typeof id !== "string" || id === "" || !isApplicationStatus(status)) {
+  if (!isId(id) || !isApplicationStatus(status)) {
     return { ok: false, message: "選考状況を変更できませんでした" };
   }
 

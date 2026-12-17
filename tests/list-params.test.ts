@@ -43,3 +43,12 @@ describe("parseListParams：オブジェクトの組み込みのキー名", () =
     },
   );
 });
+
+describe("選考中（応募済み〜面接中）のまとまり", () => {
+  it("?status=IN_PROGRESS を読み、URL に戻せる", async () => {
+    const { buildListHref } = await import("@/features/applications/list-params");
+    const params = parseListParams({ status: "IN_PROGRESS" });
+    expect(params).toEqual({ status: "IN_PROGRESS", sort: "updatedAt", order: "desc" });
+    expect(buildListHref(params)).toBe("/applications?status=IN_PROGRESS");
+  });
+});

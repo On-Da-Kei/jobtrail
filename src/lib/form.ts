@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseJstDateTime } from "./datetime";
+import { parseJstDateTime, toJstDateTimeInputValue } from "./datetime";
 
 /**
  * フォームの任意テキスト項目。前後の空白を取り除き、空欄なら null にする
@@ -88,7 +88,12 @@ export const optionalJstDateTime = () =>
       z
         .string()
         .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "日時を正しく入力してください")
+        // JavaScript の Date は 2/30 を 3/2 に、24:00 を翌日 0:00 に繰り上げてしまう。
+        // 解釈した日時を文字列に戻して入力と一致するかで、存在しない日付・時刻を弾く
+        .refine((v) => {
+          const d = parseJstDateTime(v);
+          return !Number.isNaN(d.getTime()) && toJstDateTimeInputValue(d) === v;
+        }, "日時を正しく入力してください")
         .transform(parseJstDateTime)
-        .refine((d) => !Number.isNaN(d.getTime()), "日時を正しく入力してください")
         .nullable(),
     );

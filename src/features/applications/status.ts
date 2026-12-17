@@ -21,6 +21,15 @@ export function isApplicationStatus(value: unknown): value is ApplicationStatus 
   return typeof value === "string" && Object.hasOwn(STATUS_LABELS, value);
 }
 
+/** 「選考中」のまとまり（応募済み〜面接中）。一覧の絞り込みとダッシュボードで使う */
+export const IN_PROGRESS = "IN_PROGRESS" as const;
+export const IN_PROGRESS_STATUSES: ApplicationStatus[] = ["APPLIED", "DOCUMENT_SCREENING", "INTERVIEWING"];
+
+/** 一覧の絞り込み：選考状況1つ、または「選考中」のまとまり */
+export type StatusFilter = ApplicationStatus | typeof IN_PROGRESS;
+
+export const STATUS_FILTER_LABELS: Record<StatusFilter, string> = { ...STATUS_LABELS, IN_PROGRESS: "選考中" };
+
 /** 優先度（1=高 2=中 3=低） */
 export const PRIORITY_LABELS: Record<number, string> = { 1: "高", 2: "中", 3: "低" };
 

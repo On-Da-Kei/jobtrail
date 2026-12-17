@@ -38,3 +38,19 @@ describe("requireUser", () => {
     });
   });
 });
+
+describe("redirectIfLoggedIn（/login 用）", () => {
+  beforeEach(() => authMock.mockReset());
+
+  it("ログイン済みならダッシュボードへリダイレクトする", async () => {
+    const { redirectIfLoggedIn } = await import("@/lib/auth-guard");
+    authMock.mockResolvedValue({ user: { id: "u1", name: null, email: null }, expires: "" });
+    await expect(redirectIfLoggedIn()).rejects.toThrow("REDIRECT:/");
+  });
+
+  it("未ログインなら何もしない（ログイン画面をそのまま出す）", async () => {
+    const { redirectIfLoggedIn } = await import("@/lib/auth-guard");
+    authMock.mockResolvedValue(null);
+    await expect(redirectIfLoggedIn()).resolves.toBeNull();
+  });
+});

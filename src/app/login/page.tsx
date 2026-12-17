@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import { signInWithGitHub, signInWithGoogle } from "@/features/auth/actions";
 import { LoginError } from "@/features/auth/components/login-error";
+import { redirectIfLoggedIn } from "@/lib/auth-guard";
 
 export const metadata: Metadata = { title: "ログイン | JobTrail" };
 
@@ -26,6 +27,10 @@ export default function LoginPage() {
           <Suspense fallback={null}>
             <LoginError />
           </Suspense>
+          {/* ログイン済みならダッシュボードへ。セッションを読む部分だけを Suspense で囲む */}
+          <Suspense fallback={null}>
+            <RedirectIfLoggedIn />
+          </Suspense>
           <form action={signInWithGitHub}>
             <Button type="submit" variant="outline" className="w-full">
               GitHub でログイン
@@ -40,4 +45,8 @@ export default function LoginPage() {
       </Card>
     </main>
   );
+}
+
+async function RedirectIfLoggedIn() {
+  return redirectIfLoggedIn();
 }

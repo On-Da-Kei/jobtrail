@@ -109,6 +109,7 @@ model Company {
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   applications Application[]
 
+  @@unique([id, userId]) // 応募から (企業ID, 持ち主) の組で参照するため
   @@index([userId])
   @@map("companies")
 }
@@ -129,12 +130,13 @@ model Application {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  company    Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  // (企業ID, 持ち主) の組で参照する。他人の企業にぶら下がる応募を DB が拒否する
+  company    Company     @relation(fields: [companyId, userId], references: [id, userId], onDelete: Cascade)
   interviews Interview[]
   tasks      Task[]
 
   @@index([userId, status])
-  @@index([companyId])
+  @@index([companyId, userId])
   @@map("applications")
 }
 

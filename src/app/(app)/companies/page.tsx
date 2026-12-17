@@ -73,6 +73,11 @@ async function CompanyTable() {
               ) : (
                 c.name
               )}
+              {c.memo && (
+                <p className="max-w-xs truncate text-xs font-normal text-muted-foreground" title={c.memo}>
+                  {c.memo}
+                </p>
+              )}
             </TableCell>
             <TableCell>{c.industry ?? "—"}</TableCell>
             <TableCell className="text-right">{c.applicationCount}</TableCell>
