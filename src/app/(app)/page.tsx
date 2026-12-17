@@ -5,6 +5,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buildListHref } from "@/features/applications/list-params";
 import { STATUSES, STATUS_LABELS } from "@/features/applications/status";
 import { getStatusCounts, getUpcomingInterviews } from "@/features/dashboard/queries";
+import { TaskRows } from "@/features/tasks/components/task-rows";
+import { DUE_SOON_DAYS } from "@/features/tasks/due";
+import { getDueSoonTasks } from "@/features/tasks/queries";
+import { toTaskItem } from "@/features/tasks/view";
 import { requireUser } from "@/lib/auth-guard";
 import { formatJst } from "@/lib/datetime";
 
@@ -25,6 +29,18 @@ export default function DashboardPage() {
         <h2 className="text-lg font-semibold">応募のサマリー</h2>
         <Suspense fallback={<p className="text-sm text-muted-foreground">読み込み中…</p>}>
           <StatusSummary />
+        </Suspense>
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-lg font-semibold">期限が近いタスク</h2>
+          <Link href="/tasks" className="text-sm text-muted-foreground hover:text-foreground">
+            すべてのタスク →
+          </Link>
+        </div>
+        <Suspense fallback={<p className="text-sm text-muted-foreground">読み込み中…</p>}>
+          <DueSoonTasks />
         </Suspense>
       </section>
 
@@ -120,4 +136,18 @@ async function UpcomingInterviews() {
       ))}
     </ul>
   );
+}
+
+async function DueSoonTasks() {
+  const user = await requireUser();
+  const now = new Date();
+  const tasks = (await getDueSoonTasks(user.id, now)).map((t) => toTaskItem(t, now));
+  if (tasks.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        期限切れや、{DUE_SOON_DAYS}日以内に締め切りのあるタスクはありません。
+      </p>
+    );
+  }
+  return <TaskRows tasks={tasks} />;
 }

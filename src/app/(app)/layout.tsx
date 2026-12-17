@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth-guard";
 const NAV = [
   { href: "/", label: "ダッシュボード" },
   { href: "/applications", label: "応募" },
+  { href: "/tasks", label: "タスク" },
   { href: "/companies", label: "企業" },
 ] as const;
 

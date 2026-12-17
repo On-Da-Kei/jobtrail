@@ -10,6 +10,8 @@ import { getOwnedApplication } from "@/features/applications/queries";
 import { PRIORITY_LABELS } from "@/features/applications/status";
 import { requireUser } from "@/lib/auth-guard";
 import { InterviewList } from "@/features/interviews/components/interview-list";
+import { TaskList } from "@/features/tasks/components/task-list";
+import { toTaskItem } from "@/features/tasks/view";
 import { formatJst, formatJstDate, toJstDateTimeInputValue } from "@/lib/datetime";
 
 export const metadata: Metadata = { title: "応募の詳細 | JobTrail" };
@@ -94,6 +96,14 @@ async function ApplicationDetail({ params }: { params: Params }) {
             result: i.result,
             memo: i.memo,
           }))}
+        />
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">タスク</h2>
+        <TaskList
+          applicationId={application.id}
+          tasks={application.tasks.map((t) => toTaskItem(t, new Date()))}
         />
       </section>
     </div>

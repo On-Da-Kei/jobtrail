@@ -55,6 +55,14 @@ export async function getOwnedApplication(userId: string, id: string) {
     include: {
       company: true,
       interviews: { orderBy: [{ scheduledAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }] },
+      // 未完了を先に、その中は締め切りの近い順（締め切りなしは後ろ）
+      tasks: {
+        orderBy: [
+          { completedAt: { sort: "asc", nulls: "first" } },
+          { dueAt: { sort: "asc", nulls: "last" } },
+          { createdAt: "asc" },
+        ],
+      },
     },
   });
 }
