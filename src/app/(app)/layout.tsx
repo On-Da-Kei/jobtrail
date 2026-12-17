@@ -8,6 +8,7 @@ const NAV = [
   { href: "/", label: "ダッシュボード" },
   { href: "/applications", label: "応募" },
   { href: "/tasks", label: "タスク" },
+  { href: "/stats", label: "統計" },
   { href: "/companies", label: "企業" },
 ] as const;
 
@@ -18,18 +19,18 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="border-b">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-6 px-4">
-          <Link href="/" className="font-semibold">
+        <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-4 px-4 sm:gap-6">
+          <Link href="/" className="shrink-0 font-semibold">
             JobTrail
           </Link>
-          <nav className="flex gap-4 text-sm text-muted-foreground">
+          <nav className="flex min-w-0 gap-4 overflow-x-auto whitespace-nowrap text-sm text-muted-foreground">
             {NAV.map((item) => (
               <Link key={item.href} href={item.href} className="hover:text-foreground">
                 {item.label}
               </Link>
             ))}
           </nav>
-          <div className="ml-auto">
+          <div className="ml-auto shrink-0">
             {/* セッション（cookie）を読む部分だけを Suspense で囲み、ヘッダーの他の部分は先に表示する */}
             <Suspense fallback={null}>
               <UserMenu />
@@ -46,7 +47,7 @@ async function UserMenu() {
   const user = await requireUser();
   return (
     <div className="flex items-center gap-3 text-sm">
-      <span className="text-muted-foreground">{user.name ?? user.email}</span>
+      <span className="hidden text-muted-foreground sm:inline">{user.name ?? user.email}</span>
       <form action={signOutAction}>
         <Button type="submit" variant="ghost" size="sm">
           ログアウト
