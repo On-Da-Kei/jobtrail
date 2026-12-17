@@ -4,6 +4,27 @@
 
 就職・転職活動の応募状況を管理する Web アプリです。企業、応募、選考ステップ（面接の日時・結果・メモ）を記録し、「今どの企業がどこまで進んでいるか」「次の面接はいつか」をひと目で確認できます。
 
+## 画面
+
+本番：https://jobtrail-rose.vercel.app （GitHub または Google のアカウントでログインします。ログインできるアカウントは環境変数 `ALLOWED_EMAILS` で制限しています）
+
+画像の企業・応募はすべて架空のデモ用データです。
+
+| ダッシュボード | カンバン |
+|---|---|
+| ![ダッシュボード：応募の件数、期限が近いタスク、直近の面接](docs/screenshots/dashboard.jpg) | ![カンバン：選考状況ごとの列にカードが並び、ドラッグで移動できる](docs/screenshots/board.jpg) |
+| **応募一覧**（絞り込み・並び替え） | **応募の詳細**（選考ステップ・企業のメモ） |
+| ![応募一覧](docs/screenshots/applications.jpg) | ![応募の詳細](docs/screenshots/application-detail.jpg) |
+| **カレンダー**（面接とタスクの締め切り） | **統計**（選考の進み具合・応募経路ごとの成績） |
+| ![カレンダー](docs/screenshots/calendar.jpg) | ![統計](docs/screenshots/stats.jpg) |
+
+<details>
+<summary>統計のグラフ（選考ステップごとの結果・月ごとの応募数・週ごとの完了タスク）</summary>
+
+![統計のグラフ](docs/screenshots/stats-charts.jpg)
+
+</details>
+
 ## 主な機能
 
 - GitHub / Google でのログイン（同じメールアドレスなら同じユーザーとして扱う）
