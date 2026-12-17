@@ -1,5 +1,7 @@
 # JobTrail
 
+[![CI](https://github.com/On-Da-Kei/jobtrail/actions/workflows/ci.yml/badge.svg)](https://github.com/On-Da-Kei/jobtrail/actions/workflows/ci.yml)
+
 就職・転職活動の応募状況を管理する Web アプリです。企業、応募、選考ステップ（面接の日時・結果・メモ）を記録し、「今どの企業がどこまで進んでいるか」「次の面接はいつか」をひと目で確認できます。
 
 ## 主な機能
@@ -21,6 +23,7 @@
 | UI | Tailwind CSS / shadcn/ui |
 | 入力チェック | zod |
 | テスト | Vitest（テスト専用の PostgreSQL に対して実行） |
+| CI | GitHub Actions（push・PR ごとに lint・型チェック・テスト・ビルド） |
 | デプロイ | Vercel |
 
 ## 設計で工夫した点
@@ -79,6 +82,8 @@ npm test
 
 テスト用の DB は毎回中身を消すため、DB 名に `_test` が含まれていないと実行を拒否します。
 
+GitHub Actions でも、push と PR のたびに PostgreSQL 17 を立ち上げ、lint・型チェック・テスト・ビルドを実行しています（`.github/workflows/ci.yml`）。
+
 ## デプロイ（Vercel + Neon）
 
 - Vercel では `vercel-build` スクリプトが使われ、本番のデプロイのときだけ `prisma migrate deploy` を実行する（プレビューのデプロイで本番の DB を書き換えないため）
@@ -87,4 +92,4 @@ npm test
 
 ## 今後の予定
 
-カンバン表示、タスクと締め切り、統計、カレンダー、CI
+カンバン表示、タスクと締め切り、統計、カレンダー

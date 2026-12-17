@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 同じブランチに続けて push したら、古い実行は止めて最新だけを確かめる
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# このワークフローはコードを読むだけ。書き込みの権限は渡さない
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # テスト用の PostgreSQL（本番・開発と同じ 17）。テストはモックではなく本物の DB に対して実行する
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: jobtrail
+          POSTGRES_PASSWORD: jobtrail
+          POSTGRES_DB: jobtrail_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U jobtrail"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # CI 専用の使い捨て DB。秘密の値ではない
+      DATABASE_URL: postgresql://jobtrail:jobtrail@localhost:5432/jobtrail_test
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # postinstall で prisma generate も実行される
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      # PageProps などのルートの型は next typegen が作るので、型チェックの前に生成する
+      - name: Type check
+        run: |
+          npx next typegen
+          npx tsc --noEmit
+
+      # vitest.config.ts と test:db:prepare は .env.test を読む（テスト用 DB 以外では動かない作り）
+      - name: Prepare test database
+        run: |
+          echo "DATABASE_URL=\"$DATABASE_URL\"" > .env.test
+          npm run test:db:prepare
+
+      - name: Test
+        run: npm test
+
+      # 本番と同じくビルドが通るか。DB や OAuth はビルド中には使わないので、秘密の値は要らない
+      - name: Build
+        run: npm run build
