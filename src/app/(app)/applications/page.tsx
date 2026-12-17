@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { StatusBadge } from "@/features/applications/components/status-badge";
+import { ViewToggle } from "@/features/applications/components/view-toggle";
 import { formatSalary } from "@/features/applications/format";
 import {
   buildListHref,
@@ -32,8 +33,11 @@ type SearchParams = PageProps<"/applications">["searchParams"];
 export default function ApplicationsPage({ searchParams }: PageProps<"/applications">) {
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">応募</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-4">
+          <h1 className="text-2xl font-semibold">応募</h1>
+          <ViewToggle current="list" />
+        </div>
         <Link href="/applications/new" className={buttonVariants()}>
           応募を追加
         </Link>

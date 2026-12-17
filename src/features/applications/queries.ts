@@ -1,4 +1,5 @@
 import "server-only";
+import type { ApplicationStatus } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/db";
 import type { ListParams } from "./list-params";
 import type { ApplicationInput } from "./schema";
@@ -24,6 +25,30 @@ export async function listApplications(userId: string, params: ListParams) {
  * 自分の応募を、企業と選考ステップつきで取得する。他人の応募・存在しない応募は null。
  * interviews などの子テーブルを扱う処理は、まずこの関数で所有者を確かめる
  */
+/**
+ * カンバンに並べる応募。会社名と「now 以降で一番近い面接」を1件だけ含める。
+ * 並びは優先度の高い順 → 更新日の新しい順（列の中の並び順になる）
+ */
+export async function listBoardApplications(userId: string, now: Date) {
+  return prisma.application.findMany({
+    where: { userId },
+    orderBy: [{ priority: "asc" }, { updatedAt: "desc" }],
+    select: {
+      id: true,
+      position: true,
+      status: true,
+      priority: true,
+      company: { select: { name: true } },
+      interviews: {
+        where: { scheduledAt: { gte: now } },
+        orderBy: { scheduledAt: "asc" },
+        take: 1,
+        select: { stage: true, scheduledAt: true },
+      },
+    },
+  });
+}
+
 export async function getOwnedApplication(userId: string, id: string) {
   return prisma.application.findFirst({
     where: { id, userId },
@@ -73,6 +98,19 @@ export async function updateApplication(
   // 確認と更新の間に削除されることもあるので、更新の where にも userId を入れておく
   const { count } = await prisma.application.updateMany({ where: { id, userId }, data: input });
   return count > 0 ? { ok: true } : { ok: false, error: "NOT_FOUND" };
+}
+
+/**
+ * 選考状況だけを変える（カンバンでカードを動かしたとき）。
+ * フォーム全体の updateApplication とは分け、他の項目を巻き込まないようにする
+ */
+export async function updateApplicationStatus(
+  userId: string,
+  id: string,
+  status: ApplicationStatus,
+): Promise<boolean> {
+  const { count } = await prisma.application.updateMany({ where: { id, userId }, data: { status } });
+  return count > 0;
 }
 
 export async function deleteApplication(userId: string, id: string): Promise<boolean> {

@@ -5,8 +5,14 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-guard";
 import { pickValues, type FormState } from "@/lib/form";
-import { createApplication, deleteApplication, updateApplication } from "./queries";
+import {
+  createApplication,
+  deleteApplication,
+  updateApplication,
+  updateApplicationStatus,
+} from "./queries";
 import { APPLICATION_FIELDS, applicationSchema, type ApplicationField } from "./schema";
+import { isApplicationStatus } from "./status";
 
 export type ApplicationFormState = FormState<ApplicationField>;
 
@@ -69,4 +75,27 @@ export async function deleteApplicationAction(id: string): Promise<void> {
   await deleteApplication(user.id, id);
   revalidateLists();
   redirect("/applications");
+}
+
+export type MoveResult = { ok: true } | { ok: false; message: string };
+
+/**
+ * カンバンでカードを別の列に動かしたときに呼ばれる。
+ * 引数はブラウザから好きな値に書き換えて送れるので、型も値もサーバーで確かめる
+ * （id にオブジェクトを送られると、Prisma の条件として解釈されてしまうため）
+ */
+export async function moveApplicationAction(id: unknown, status: unknown): Promise<MoveResult> {
+  const user = await requireUser();
+  if (typeof id !== "string" || id === "" || !isApplicationStatus(status)) {
+    return { ok: false, message: "選考状況を変更できませんでした" };
+  }
+
+  const updated = await updateApplicationStatus(user.id, id, status);
+  if (!updated) return { ok: false, message: "応募が見つかりませんでした。画面を再読み込みしてください" };
+
+  revalidateLists();
+  revalidatePath("/applications/board");
+  revalidatePath("/"); // ダッシュボードの件数も変わる
+  revalidatePath(`/applications/${id}`);
+  return { ok: true };
 }
