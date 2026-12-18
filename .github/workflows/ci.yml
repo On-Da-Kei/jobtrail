@@ -72,3 +72,62 @@ jobs:
       # 本番と同じくビルドが通るか。DB や OAuth はビルド中には使わないので、秘密の値は要らない
       - name: Build
         run: npm run build
+
+  # 本物のブラウザで主な流れを確かめる。check と同時に走らせる
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: jobtrail
+          POSTGRES_PASSWORD: jobtrail
+          POSTGRES_DB: jobtrail_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U jobtrail"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # CI 専用の使い捨て DB。秘密の値ではない
+      DATABASE_URL: postgresql://jobtrail:jobtrail@localhost:5432/jobtrail_e2e
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Prepare E2E database
+        run: npx prisma migrate deploy
+
+      # playwright.config.ts は CI ではビルドせず起動だけするので、ここで本番と同じビルドを作る
+      - name: Build
+        run: npm run build
+
+      - name: E2E test
+        run: npm run test:e2e
+
+      # 失敗したときに、スクリーンショットとトレース付きのレポートを見られるように残す
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
