@@ -35,7 +35,28 @@ describe("requireUser", () => {
       id: "u1",
       name: "Taro",
       email: "taro@example.com",
+      isGuest: false,
     });
+  });
+
+  // Auth.js は DB セッションの期限をアクセスのたびに延ばすので、
+  // 「作ってから24時間」はセッションの期限ではなく、ここで判定する
+  it("作ってから24時間未満のゲストは isGuest: true で返す", async () => {
+    const createdAt = new Date(Date.now() - 23 * 60 * 60 * 1000).toISOString();
+    authMock.mockResolvedValue({
+      user: { id: "g1", name: "ゲスト", email: null, isGuest: true, guestCreatedAt: createdAt },
+      expires: "",
+    });
+    await expect(requireUser()).resolves.toMatchObject({ id: "g1", isGuest: true });
+  });
+
+  it("作ってから24時間を過ぎたゲストは、cookie が残っていても /login にリダイレクトする", async () => {
+    const createdAt = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+    authMock.mockResolvedValue({
+      user: { id: "g1", name: "ゲスト", email: null, isGuest: true, guestCreatedAt: createdAt },
+      expires: "",
+    });
+    await expect(requireUser()).rejects.toThrow("REDIRECT:/login");
   });
 });
 

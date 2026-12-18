@@ -34,8 +34,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       });
     },
     // DB セッション方式では user（DBの行）が渡されるので、その id をセッションに載せる
+    // ゲストかどうかと作成日時も載せる（24時間の期限は getCurrentUser で判定する）
     session({ session, user }) {
       session.user.id = user.id;
+      session.user.isGuest = user.isGuest ?? false;
+      session.user.guestCreatedAt = user.isGuest ? (user.createdAt?.toISOString() ?? null) : null;
       return session;
     },
   },
