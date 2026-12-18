@@ -45,3 +45,9 @@ next-env.d.ts
 
 # Claude Code の個人設定
 .claude/settings.local.json
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

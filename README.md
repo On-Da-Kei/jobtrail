@@ -47,8 +47,8 @@
 | 認証 | Auth.js v5（GitHub / Google, DB セッション） |
 | UI | Tailwind CSS / shadcn/ui |
 | 入力チェック | zod |
-| テスト | Vitest（テスト専用の PostgreSQL に対して実行） |
-| CI | GitHub Actions（push・PR ごとに lint・型チェック・テスト・ビルド） |
+| テスト | Vitest（テスト専用の PostgreSQL に対して実行）、Playwright（E2E） |
+| CI | GitHub Actions（push・PR ごとに lint・型チェック・テスト・ビルド・E2E） |
 | デプロイ | Vercel |
 
 ## 設計で工夫した点
@@ -91,7 +91,7 @@ Vercel のサーバーは UTC で動くため、`new Date("2026-12-20T10:00")` �
 ```bash
 npm install
 cp .env.example .env     # 値を埋める（AUTH_SECRET は npx auth secret で生成）
-docker compose up -d     # PostgreSQL（開発用 jobtrail とテスト用 jobtrail_test）
+docker compose up -d     # PostgreSQL（開発用 jobtrail、テスト用 jobtrail_test、E2E 用 jobtrail_e2e）
 npx prisma migrate dev   # テーブルを作る
 npm run dev              # http://localhost:3000
 ```
@@ -111,7 +111,23 @@ npm test
 
 テスト用の DB は毎回中身を消すため、DB 名に `_test` が含まれていないと実行を拒否します。
 
-GitHub Actions でも、push と PR のたびに PostgreSQL 17 を立ち上げ、lint・型チェック・テスト・ビルドを実行しています（`.github/workflows/ci.yml`）。
+### E2E テスト（Playwright）
+
+本番と同じビルド（`next build` → `next start`）を立ち上げ、Chromium で主な流れを操作して確かめます（`e2e/`）。ログインは「ゲストで試す」を使うので、OAuth の秘密の値は要りません。
+
+- ゲストでデモデータ入りのダッシュボードが開く／ログアウトするとログイン後の画面に入れない
+- 企業と応募を追加して選考ステップを記録できる／別のゲストからは見えない
+- カンバンでカードをキーボードで動かし、再読み込みしても状態が残る
+- タスクを完了にすると、完了したものの一覧へ移る
+
+```bash
+npx playwright install chromium  # 初回だけ
+# .env.e2e に DATABASE_URL（DB 名が jobtrail_e2e のもの）を書いておく
+npm run test:e2e:prepare         # E2E 用 DB にテーブルを作る
+npm run test:e2e                 # ビルドしてから port 3100 で起動して実行
+```
+
+GitHub Actions でも、push と PR のたびに PostgreSQL 17 を立ち上げ、lint・型チェック・テスト・ビルドと、別のジョブで E2E を実行しています（`.github/workflows/ci.yml`）。
 
 ## デプロイ（Vercel + Neon）
 

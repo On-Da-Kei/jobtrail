@@ -10,6 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:db:prepare": "cross-env DOTENV_CONFIG_PATH=.env.test prisma migrate deploy",
+    "test:e2e": "playwright test",
+    "test:e2e:prepare": "cross-env DOTENV_CONFIG_PATH=.env.e2e prisma migrate deploy",
     "postinstall": "prisma generate",
     "vercel-build": "prisma generate && node scripts/migrate-production.mjs && next build"
   },
@@ -35,6 +37,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
