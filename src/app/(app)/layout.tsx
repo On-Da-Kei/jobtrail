@@ -48,7 +48,13 @@ async function UserMenu() {
   const user = await requireUser();
   return (
     <div className="flex items-center gap-3 text-sm">
-      <span className="hidden text-muted-foreground sm:inline">{user.name ?? user.email}</span>
+      {user.isGuest ? (
+        <span className="text-xs text-muted-foreground">
+          ゲスト<span className="hidden sm:inline">（24時間で消えます）</span>
+        </span>
+      ) : (
+        <span className="hidden text-muted-foreground sm:inline">{user.name ?? user.email}</span>
+      )}
       <form action={signOutAction}>
         <Button type="submit" variant="ghost" size="sm">
           ログアウト
