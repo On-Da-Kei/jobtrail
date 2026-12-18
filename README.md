@@ -6,7 +6,7 @@
 
 ## 画面
 
-本番：https://jobtrail-rose.vercel.app （GitHub または Google のアカウントでログインします。ログインできるアカウントは環境変数 `ALLOWED_EMAILS` で制限しています）
+本番：https://jobtrail-rose.vercel.app （GitHub または Google のアカウントで、誰でもログインして試せます。データはアカウントごとに分かれていて、ほかの人には見えません。個人情報は入れないでください）
 
 画像の企業・応募はすべて架空のデモ用データです。
 
