@@ -80,10 +80,10 @@ async function ApplicationList({ searchParams }: { searchParams: SearchParams })
               <TableHead>企業</TableHead>
               <TableHead>ポジション</TableHead>
               <TableHead>選考状況</TableHead>
-              <TableHead>優先度</TableHead>
-              <TableHead>応募日</TableHead>
-              <TableHead>希望年収</TableHead>
-              <TableHead>更新日</TableHead>
+              <TableHead className="text-center">優先度</TableHead>
+              <TableHead className="text-center">応募日</TableHead>
+              <TableHead className="text-center">希望年収</TableHead>
+              <TableHead className="text-right">更新日</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -103,10 +103,14 @@ async function ApplicationList({ searchParams }: { searchParams: SearchParams })
                 <TableCell>
                   <StatusBadge status={a.status} />
                 </TableCell>
-                <TableCell>{PRIORITY_LABELS[a.priority]}</TableCell>
-                <TableCell>{a.appliedAt ? formatJstDate(a.appliedAt) : "—"}</TableCell>
-                <TableCell>{formatSalary(a.salaryMin, a.salaryMax)}</TableCell>
-                <TableCell>{formatJstDate(a.updatedAt)}</TableCell>
+                <TableCell className="text-center">{PRIORITY_LABELS[a.priority]}</TableCell>
+                <TableCell className="text-center tabular-nums">
+                  {a.appliedAt ? formatJstDate(a.appliedAt) : "—"}
+                </TableCell>
+                <TableCell className="text-center tabular-nums">
+                  {formatSalary(a.salaryMin, a.salaryMax)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{formatJstDate(a.updatedAt)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
