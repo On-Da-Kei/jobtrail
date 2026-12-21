@@ -10,6 +10,10 @@ test("カンバンでカードをキーボードで隣の列へ動かすと、�
 
   const column = (label: string) => page.getByRole("region", { name: new RegExp(`^${label}（`) });
   await expect(column("検討中").getByRole("group", { name: CARD })).toBeVisible();
+  // カードのリンク（目立つ太字の行）は企業名
+  await expect(
+    column("検討中").getByRole("group", { name: CARD }).getByRole("link", { name: "株式会社しずくヘルスケア" }),
+  ).toBeVisible();
 
   // dnd-kit のキーボード操作：スペースで持ち上げ、→ で隣の列へ、スペースで置く。
   // 持ち上げた直後の矢印キーは取りこぼされることがあるので、固定の時間待つのではなく、

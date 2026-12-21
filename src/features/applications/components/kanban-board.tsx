@@ -213,15 +213,16 @@ function CardView({ card, overlay = false }: { card: BoardCard; overlay?: boolea
         overlay && "cursor-grabbing shadow-lg ring-2 ring-primary/30",
       )}
     >
-      <p className="text-xs text-muted-foreground">{card.companyName}</p>
+      {/* 詳細画面と同じく企業名を目立たせ、ポジションはその下に小さく出す */}
       {/* draggable={false}：ブラウザ標準の「リンクのドラッグ」と競合しないように */}
       <Link
         href={`/applications/${card.id}`}
         draggable={false}
         className="block font-medium underline-offset-4 hover:underline"
       >
-        {card.position}
+        {card.companyName}
       </Link>
+      <p className="text-xs text-muted-foreground">{card.position}</p>
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>優先度：{PRIORITY_LABELS[card.priority] ?? "—"}</span>
       </div>
