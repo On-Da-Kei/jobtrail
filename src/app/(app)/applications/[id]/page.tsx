@@ -43,11 +43,12 @@ async function ApplicationDetail({ params }: { params: Params }) {
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-sm text-muted-foreground">{application.companyName}</p>
+          {/* 企業名を見出しにする（どの企業の応募かのほうが、ポジションより先に知りたいため） */}
           <h1 className="flex items-center gap-3 text-2xl font-semibold">
-            {application.position}
+            {application.companyName}
             <StatusBadge status={application.status} />
           </h1>
+          <p className="text-muted-foreground">{application.position}</p>
         </div>
         <div className="flex gap-2">
           <Link
