@@ -4,6 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buildListHref } from "@/features/applications/list-params";
 import { IN_PROGRESS, IN_PROGRESS_STATUSES, STATUSES, STATUS_LABELS } from "@/features/applications/status";
+import { STATUS_COLOR_CLASSES } from "@/features/applications/status-colors";
 import { getStatusCounts, getUpcomingInterviews } from "@/features/dashboard/queries";
 import { TaskRows } from "@/features/tasks/components/task-rows";
 import { DUE_SOON_DAYS } from "@/features/tasks/due";
@@ -11,6 +12,7 @@ import { getDueSoonTasks } from "@/features/tasks/queries";
 import { toTaskItem } from "@/features/tasks/view";
 import { requireUser } from "@/lib/auth-guard";
 import { formatJst } from "@/lib/datetime";
+import { cn } from "@/lib/utils";
 
 // 見出しはすぐに表示し、データが必要な2つの欄はそれぞれ Suspense の中で読み込む。
 // 2つの欄は並行して読み込まれ、準備ができた方から表示される。
@@ -81,9 +83,13 @@ async function StatusSummary() {
           <li key={s}>
             <Link
               href={buildListHref({ status: s, sort: "updatedAt", order: "desc" })}
-              className="inline-flex items-center gap-2 rounded-md border px-3 py-1 hover:bg-muted"
+              // 応募一覧のバッジと同じ色（status-colors）。押せることは、乗せたときに少し暗くして示す
+              className={cn(
+                "inline-flex items-center gap-2 rounded-md border px-3 py-1 transition hover:brightness-95",
+                STATUS_COLOR_CLASSES[s],
+              )}
             >
-              <span className="text-muted-foreground">{STATUS_LABELS[s]}</span>
+              <span>{STATUS_LABELS[s]}</span>
               <span className="font-semibold tabular-nums">{counts[s]}</span>
             </Link>
           </li>

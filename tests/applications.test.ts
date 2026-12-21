@@ -178,6 +178,31 @@ describe("応募の queries（所有者チェック）", () => {
 
     expect(list.map((x) => x.position)).toEqual(["12/10", "12/1", "未入力"]);
   });
+
+  it("一覧：選考状況で並べると、選考の進み具合の順（同じ状況の中は更新日の新しい順）", async () => {
+    const { a, input } = await setup();
+    // わざと進み具合とは違う順・文字コード順とも違う順で作る
+    for (const status of ["DECLINED", "OFFERED", "APPLIED", "CONSIDERING", "REJECTED", "INTERVIEWING", "DOCUMENT_SCREENING"] as const) {
+      await createApplication(a.id, input({ position: status, status }));
+    }
+    await createApplication(a.id, input({ position: "APPLIED（後から更新）", status: "APPLIED" }));
+
+    const asc = await listApplications(a.id, { sort: "status", order: "asc" });
+    expect(asc.map((x) => x.position)).toEqual([
+      "CONSIDERING",
+      "APPLIED（後から更新）",
+      "APPLIED",
+      "DOCUMENT_SCREENING",
+      "INTERVIEWING",
+      "OFFERED",
+      "REJECTED",
+      "DECLINED",
+    ]);
+
+    const desc = await listApplications(a.id, { sort: "status", order: "desc" });
+    expect(desc[0].position).toBe("DECLINED");
+    expect(desc.at(-1)?.position).toBe("CONSIDERING");
+  });
 });
 
 describe("listApplications の「選考中」の絞り込み", () => {

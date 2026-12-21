@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseListParams } from "@/features/applications/list-params";
+import { parseListParams, buildListHref } from "@/features/applications/list-params";
 
 describe("parseListParams（一覧の URL パラメータ）", () => {
   it("何も指定しなければ、更新日の新しい順", () => {
@@ -23,6 +23,12 @@ describe("parseListParams（一覧の URL パラメータ）", () => {
 
   it("優先度で並べるとき、順序の指定がなければ「高」から", () => {
     expect(parseListParams({ sort: "priority" })).toEqual({ sort: "priority", order: "asc" });
+  });
+
+  it("選考状況で並べるとき、順序の指定がなければ進み具合の順（検討中から）", () => {
+    expect(parseListParams({ sort: "status" })).toEqual({ sort: "status", order: "asc" });
+    expect(buildListHref({ sort: "status", order: "asc" })).toBe("/applications?sort=status");
+    expect(buildListHref({ sort: "status", order: "desc" })).toBe("/applications?sort=status&order=desc");
   });
 
   it("同じパラメータが複数あるとき（?status=A&status=B）は最初の値を使う", () => {

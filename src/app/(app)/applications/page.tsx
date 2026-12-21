@@ -149,6 +149,7 @@ const SORT_LABELS: Record<SortKey, string> = {
   updatedAt: "更新日",
   appliedAt: "応募日",
   priority: "優先度",
+  status: "選考状況",
 };
 
 function SortLinks({ params }: { params: ListParams }) {

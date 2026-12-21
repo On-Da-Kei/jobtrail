@@ -1,6 +1,6 @@
 import { IN_PROGRESS, isApplicationStatus, type StatusFilter } from "./status";
 
-export const SORT_KEYS = ["updatedAt", "appliedAt", "priority"] as const;
+export const SORT_KEYS = ["updatedAt", "appliedAt", "priority", "status"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 export type SortOrder = "asc" | "desc";
 
@@ -10,11 +10,15 @@ export type ListParams = {
   order: SortOrder;
 };
 
-/** 並び順を指定しなかったときの向き（日付は新しい順、優先度は「高」から） */
+/**
+ * 並び順を指定しなかったときの向き（日付は新しい順、優先度は「高」から、選考状況は進み具合の順）。
+ * 選考状況は DB の enum の定義順（検討中 → … → 内定 → 不採用 → 辞退）で並ぶ
+ */
 export const DEFAULT_ORDER: Record<SortKey, SortOrder> = {
   updatedAt: "desc",
   appliedAt: "desc",
   priority: "asc",
+  status: "asc",
 };
 
 type SearchParams = Record<string, string | string[] | undefined>;
