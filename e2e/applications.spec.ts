@@ -15,8 +15,10 @@ test("企業名を入れて応募を追加し、選考ステップを記録で�
   await page.getByLabel("メモ").fill("E2Eのメモ");
   await page.getByRole("button", { name: "追加する" }).click();
   await expect(page).toHaveURL(/\/applications\/[^/]+$/);
+  // 企業名は見出しで確かめる。getByText(COMPANY) だと、Next.js が画面移動のたびに見出しを入れる
+  // 読み上げ用の欄（__next-route-announcer__）にも当たり、2つ見つかって失敗することがある
   await expect(page.getByRole("heading", { name: new RegExp(COMPANY) })).toBeVisible();
-  await expect(page.getByText(COMPANY)).toBeVisible();
+  await expect(page.getByText(POSITION)).toBeVisible();
   await expect(page.getByRole("link", { name: "https://example.com/e2e" })).toBeVisible();
   await expect(page.getByText("E2Eのメモ")).toBeVisible();
 
