@@ -16,8 +16,8 @@ const DAY = 86_400_000;
 const at = (ms: number) => new Date(NOW.getTime() + ms);
 
 async function createApp(userId: string, position = "職種") {
-  const company = await prisma.company.create({ data: { userId, name: `${position}の会社` } });
-  return prisma.application.create({ data: { userId, companyId: company.id, position } });
+  const companyName = `${position}の会社`;
+  return prisma.application.create({ data: { userId, companyName, position } });
 }
 
 describe("getTaskDueState（期限の状態）", () => {
@@ -122,7 +122,7 @@ describe("listTasks / getDueSoonTasks（一覧）", () => {
     const a = await seed();
     const result = await listTasks(a.id, "open");
     expect(result.map((t) => t.title)).toEqual(["期限切れ", "3日後", "10日後", "締め切りなし"]);
-    expect(result[0].application.company.name).toBe("自分の会社");
+    expect(result[0].application.companyName).toBe("自分の会社");
   });
 
   it("完了：完了日時の新しい順", async () => {

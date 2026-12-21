@@ -8,11 +8,12 @@ import {
   listApplications,
   updateApplication,
 } from "@/features/applications/queries";
-import { createCompany } from "@/features/companies/queries";
 import { createUser, resetDb } from "./helpers/db";
 
 const formValues = (overrides: Record<string, string> = {}) => ({
-  companyId: "c1",
+  companyName: "A社",
+  companyUrl: "",
+  memo: "",
   position: "Webエンジニア",
   status: "APPLIED",
   source: "",
@@ -63,6 +64,29 @@ describe("applicationSchema（入力チェック）", () => {
     expect(result.salaryMax).toBe(1000);
   });
 
+  it("企業名は必須。URL・メモは空欄なら null", () => {
+    expect(applicationSchema.safeParse(formValues({ companyName: "  " })).success).toBe(false);
+    const result = applicationSchema.parse(formValues({ companyName: " A社 " }));
+    expect(result).toMatchObject({ companyName: "A社", companyUrl: null, memo: null });
+  });
+
+  it("企業の URL は http / https だけ（javascript: などはリンクにできないので拒否）", () => {
+    expect(applicationSchema.parse(formValues({ companyUrl: "https://example.com" })).companyUrl).toBe(
+      "https://example.com",
+    );
+    for (const v of ["javascript:alert(1)", "ftp://example.com", "example.com"]) {
+      const result = applicationSchema.safeParse(formValues({ companyUrl: v }));
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0].path).toEqual(["companyUrl"]);
+    }
+  });
+
+  it("企業名は100文字、メモは2000文字まで", () => {
+    expect(applicationSchema.safeParse(formValues({ companyName: "あ".repeat(101) })).success).toBe(false);
+    expect(applicationSchema.safeParse(formValues({ memo: "あ".repeat(2001) })).success).toBe(false);
+    expect(applicationSchema.safeParse(formValues({ memo: "あ".repeat(2000) })).success).toBe(true);
+  });
+
   it("存在しない選考状況・優先度はエラー", () => {
     expect(applicationSchema.safeParse(formValues({ status: "HIRED" })).success).toBe(false);
     expect(applicationSchema.safeParse(formValues({ priority: "5" })).success).toBe(false);
@@ -75,10 +99,10 @@ describe("応募の queries（所有者チェック）", () => {
   async function setup() {
     const a = await createUser();
     const b = await createUser();
-    const companyA = await createCompany(a.id, { name: "A社", url: null, industry: null, memo: null });
-    const companyB = await createCompany(b.id, { name: "B社", url: null, industry: null, memo: null });
     const input = (overrides: Partial<ApplicationInput> = {}): ApplicationInput => ({
-      companyId: companyA.id,
+      companyName: "A社",
+      companyUrl: null,
+      memo: null,
       position: "Webエンジニア",
       status: "APPLIED",
       source: null,
@@ -88,60 +112,51 @@ describe("応募の queries（所有者チェック）", () => {
       priority: 2,
       ...overrides,
     });
-    return { a, b, companyA, companyB, input };
+    return { a, b, input };
   }
 
   it("他人の応募は取得できない（URL の id を書き換えても 404 になる）", async () => {
     const { a, b, input } = await setup();
-    const created = await createApplication(a.id, input());
-    if (!created.ok) throw new Error("作成に失敗");
+    const id = await createApplication(a.id, input());
 
-    expect(await getOwnedApplication(a.id, created.id)).not.toBeNull();
-    expect(await getOwnedApplication(b.id, created.id)).toBeNull();
+    expect(await getOwnedApplication(a.id, id)).not.toBeNull();
+    expect(await getOwnedApplication(b.id, id)).toBeNull();
   });
 
-  it("他人の企業を指定した応募は作成できない", async () => {
-    const { a, companyB, input } = await setup();
+  it("企業名・URL・メモが応募と一緒に保存され、更新で書き換えられる", async () => {
+    const { a, input } = await setup();
+    const id = await createApplication(
+      a.id,
+      input({ companyName: "株式会社テスト", companyUrl: "https://example.com", memo: "面接メモ" }),
+    );
 
-    const result = await createApplication(a.id, input({ companyId: companyB.id }));
+    expect(await getOwnedApplication(a.id, id)).toMatchObject({
+      companyName: "株式会社テスト",
+      companyUrl: "https://example.com",
+      memo: "面接メモ",
+    });
 
-    expect(result).toEqual({ ok: false, error: "COMPANY_NOT_FOUND" });
-    expect(await prisma.application.count()).toBe(0);
-  });
-
-  it("更新で他人の企業に付け替えることはできない", async () => {
-    const { a, companyB, input } = await setup();
-    const created = await createApplication(a.id, input());
-    if (!created.ok) throw new Error("作成に失敗");
-
-    const result = await updateApplication(a.id, created.id, input({ companyId: companyB.id }));
-
-    expect(result).toEqual({ ok: false, error: "COMPANY_NOT_FOUND" });
-    const stored = await prisma.application.findUnique({ where: { id: created.id } });
-    expect(stored?.companyId).not.toBe(companyB.id);
+    expect(await updateApplication(a.id, id, input({ companyName: "改名後", companyUrl: null, memo: null }))).toBe(true);
+    expect(await getOwnedApplication(a.id, id)).toMatchObject({ companyName: "改名後", companyUrl: null, memo: null });
   });
 
   it("他人の応募は更新・削除できない", async () => {
     const { a, b, input } = await setup();
-    const created = await createApplication(a.id, input());
-    if (!created.ok) throw new Error("作成に失敗");
+    const id = await createApplication(a.id, input());
 
-    expect(await updateApplication(b.id, created.id, input({ position: "乗っ取り" }))).toEqual({
-      ok: false,
-      error: "NOT_FOUND",
-    });
-    expect(await deleteApplication(b.id, created.id)).toBe(false);
-    expect((await prisma.application.findUnique({ where: { id: created.id } }))?.position).toBe(
+    expect(await updateApplication(b.id, id, input({ position: "乗っ取り" }))).toBe(false);
+    expect(await deleteApplication(b.id, id)).toBe(false);
+    expect((await prisma.application.findUnique({ where: { id } }))?.position).toBe(
       "Webエンジニア",
     );
   });
 
   it("一覧：自分の応募だけを、選考状況で絞り込み、優先度の高い順に並べる", async () => {
-    const { a, b, companyB, input } = await setup();
+    const { a, b, input } = await setup();
     await createApplication(a.id, input({ position: "低", status: "INTERVIEWING", priority: 3 }));
     await createApplication(a.id, input({ position: "高", status: "INTERVIEWING", priority: 1 }));
     await createApplication(a.id, input({ position: "対象外", status: "REJECTED", priority: 1 }));
-    await createApplication(b.id, input({ companyId: companyB.id, status: "INTERVIEWING" }));
+    await createApplication(b.id, input({ companyName: "B社", status: "INTERVIEWING" }));
 
     const list = await listApplications(a.id, {
       status: "INTERVIEWING",
@@ -150,7 +165,7 @@ describe("応募の queries（所有者チェック）", () => {
     });
 
     expect(list.map((x) => x.position)).toEqual(["高", "低"]);
-    expect(list[0].company.name).toBe("A社");
+    expect(list[0].companyName).toBe("A社");
   });
 
   it("一覧：応募日で並べると、応募日が未入力のものは最後", async () => {
@@ -171,9 +186,8 @@ describe("listApplications の「選考中」の絞り込み", () => {
   it("応募済み・書類選考・面接中だけを返す", async () => {
     const { listApplications } = await import("@/features/applications/queries");
     const user = await createUser();
-    const company = await prisma.company.create({ data: { userId: user.id, name: "会社" } });
     for (const status of ["CONSIDERING", "APPLIED", "DOCUMENT_SCREENING", "INTERVIEWING", "OFFERED", "REJECTED"] as const) {
-      await prisma.application.create({ data: { userId: user.id, companyId: company.id, position: status, status } });
+      await prisma.application.create({ data: { userId: user.id, companyName: "会社", position: status, status } });
     }
     const rows = await listApplications(user.id, { status: "IN_PROGRESS", sort: "updatedAt", order: "desc" });
     expect(rows.map((r) => r.status).sort()).toEqual(["APPLIED", "DOCUMENT_SCREENING", "INTERVIEWING"]);

@@ -38,13 +38,12 @@ async function ApplicationDetail({ params }: { params: Params }) {
   // 存在しない応募も、他人の応募も、同じく 404（存在するかどうかを漏らさない）
   if (!application) notFound();
 
-  const { company } = application;
 
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-sm text-muted-foreground">{company.name}</p>
+          <p className="text-sm text-muted-foreground">{application.companyName}</p>
           <h1 className="flex items-center gap-3 text-2xl font-semibold">
             {application.position}
             <StatusBadge status={application.status} />
@@ -59,7 +58,7 @@ async function ApplicationDetail({ params }: { params: Params }) {
           </Link>
           <DeleteApplicationButton
             id={application.id}
-            label={`${company.name} / ${application.position}`}
+            label={`${application.companyName} / ${application.position}`}
             interviewCount={application.interviews.length}
           />
         </div>
@@ -73,9 +72,9 @@ async function ApplicationDetail({ params }: { params: Params }) {
         </Item>
         <Item label="希望年収">{formatSalary(application.salaryMin, application.salaryMax)}</Item>
         <Item label="企業の URL">
-          {company.url ? (
-            <a href={company.url} target="_blank" rel="noopener noreferrer" className="underline">
-              {company.url}
+          {application.companyUrl ? (
+            <a href={application.companyUrl} target="_blank" rel="noopener noreferrer" className="underline">
+              {application.companyUrl}
             </a>
           ) : (
             "—"
@@ -84,10 +83,10 @@ async function ApplicationDetail({ params }: { params: Params }) {
         <Item label="更新日">{formatJstDate(application.updatedAt)}</Item>
       </dl>
 
-      {company.memo && (
+      {application.memo && (
         <section className="space-y-1">
-          <h2 className="text-sm text-muted-foreground">企業のメモ</h2>
-          <p className="rounded-lg bg-muted/50 p-3 text-sm whitespace-pre-wrap">{company.memo}</p>
+          <h2 className="text-sm text-muted-foreground">メモ</h2>
+          <p className="rounded-lg bg-muted/50 p-3 text-sm whitespace-pre-wrap">{application.memo}</p>
         </section>
       )}
 

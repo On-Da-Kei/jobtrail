@@ -35,7 +35,6 @@ function relativeDates(now: Date) {
 export async function createGuest(now: Date) {
   const { date, at } = relativeDates(now);
   const userId = randomUUID();
-  const companyIds = DEMO_COMPANIES.map(() => randomUUID());
   const applicationIds = DEMO_APPLICATIONS.map(() => randomUUID());
   // Auth.js が DB セッションを作るときと同じ作り方（@auth/core の generateSessionToken）
   const sessionToken = randomUUID();
@@ -43,21 +42,13 @@ export async function createGuest(now: Date) {
 
   await prisma.$transaction([
     prisma.user.create({ data: { id: userId, name: "ゲスト", isGuest: true, createdAt: now } }),
-    prisma.company.createMany({
-      data: DEMO_COMPANIES.map((c, i) => ({
-        id: companyIds[i],
-        userId,
-        name: c.name,
-        industry: c.industry,
-        memo: c.memo,
-        createdAt: date(c.created),
-      })),
-    }),
     prisma.application.createMany({
       data: DEMO_APPLICATIONS.map((a, i) => ({
         id: applicationIds[i],
         userId,
-        companyId: companyIds[a.company],
+        companyName: DEMO_COMPANIES[a.company].name,
+        companyUrl: DEMO_COMPANIES[a.company].url,
+        memo: a.memo,
         position: a.position,
         status: a.status,
         source: a.source,

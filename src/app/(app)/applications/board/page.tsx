@@ -49,7 +49,7 @@ async function Board() {
       id: a.id,
       status: a.status,
       position: a.position,
-      companyName: a.company.name,
+      companyName: a.companyName,
       priority: a.priority,
       nextInterview: next?.scheduledAt ? `${formatJst(next.scheduledAt)} ${next.stage}` : null,
     };

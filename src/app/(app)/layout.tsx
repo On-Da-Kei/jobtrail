@@ -10,7 +10,6 @@ const NAV = [
   { href: "/tasks", label: "タスク" },
   { href: "/calendar", label: "カレンダー" },
   { href: "/stats", label: "統計" },
-  { href: "/companies", label: "企業" },
 ] as const;
 
 // ログイン後の画面の共通レイアウト。

@@ -8,7 +8,7 @@ import type { TaskInput } from "./schema";
 
 const withApplication = {
   application: {
-    select: { id: true, position: true, company: { select: { name: true } } },
+    select: { id: true, position: true, companyName: true },
   },
 } as const;
 

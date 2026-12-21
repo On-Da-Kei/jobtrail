@@ -6,7 +6,7 @@ import type { ApplicationInput } from "./schema";
 import { IN_PROGRESS, IN_PROGRESS_STATUSES } from "./status";
 
 // すべての関数が第1引数に userId を受け取り、必ず where 条件に入れる。
-// 他人のデータは「存在しない」のと同じ結果（null / false / NOT_FOUND）を返す。
+// 他人のデータは「存在しない」のと同じ結果（null / false）を返す。
 
 export async function listApplications(userId: string, params: ListParams) {
   const orderBy =
@@ -25,14 +25,9 @@ export async function listApplications(userId: string, params: ListParams) {
           : {}),
     },
     orderBy: [orderBy, { updatedAt: "desc" }],
-    include: { company: { select: { id: true, name: true } } },
   });
 }
 
-/**
- * 自分の応募を、企業と選考ステップつきで取得する。他人の応募・存在しない応募は null。
- * interviews などの子テーブルを扱う処理は、まずこの関数で所有者を確かめる
- */
 /**
  * カンバンに並べる応募。会社名と「now 以降で一番近い面接」を1件だけ含める。
  * 並びは優先度の高い順 → 更新日の新しい順（列の中の並び順になる）
@@ -46,7 +41,7 @@ export async function listBoardApplications(userId: string, now: Date) {
       position: true,
       status: true,
       priority: true,
-      company: { select: { name: true } },
+      companyName: true,
       interviews: {
         where: { scheduledAt: { gte: now } },
         orderBy: { scheduledAt: "asc" },
@@ -57,11 +52,14 @@ export async function listBoardApplications(userId: string, now: Date) {
   });
 }
 
+/**
+ * 自分の応募を、選考ステップとタスクつきで取得する。他人の応募・存在しない応募は null。
+ * interviews などの子テーブルを扱う処理は、まずこの関数で所有者を確かめる
+ */
 export async function getOwnedApplication(userId: string, id: string) {
   return prisma.application.findFirst({
     where: { id, userId },
     include: {
-      company: true,
       interviews: { orderBy: [{ scheduledAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }] },
       // 未完了を先に、その中は締め切りの近い順（締め切りなしは後ろ）
       tasks: {
@@ -75,45 +73,19 @@ export async function getOwnedApplication(userId: string, id: string) {
   });
 }
 
-/** 指定した企業が自分のものか（他人の企業に応募を付けられないようにする） */
-async function ownsCompany(userId: string, companyId: string): Promise<boolean> {
-  return (await prisma.company.count({ where: { id: companyId, userId } })) > 0;
-}
-
-export type CreateApplicationResult =
-  | { ok: true; id: string }
-  | { ok: false; error: "COMPANY_NOT_FOUND" };
-
-export async function createApplication(
-  userId: string,
-  input: ApplicationInput,
-): Promise<CreateApplicationResult> {
-  if (!(await ownsCompany(userId, input.companyId))) {
-    return { ok: false, error: "COMPANY_NOT_FOUND" };
-  }
+export async function createApplication(userId: string, input: ApplicationInput): Promise<string> {
   const created = await prisma.application.create({ data: { ...input, userId } });
-  return { ok: true, id: created.id };
+  return created.id;
 }
 
-export type UpdateApplicationResult =
-  | { ok: true }
-  | { ok: false; error: "NOT_FOUND" | "COMPANY_NOT_FOUND" };
-
+/** 自分の応募を書き換える。他人の応募・存在しない応募なら false */
 export async function updateApplication(
   userId: string,
   id: string,
   input: ApplicationInput,
-): Promise<UpdateApplicationResult> {
-  // まず「その応募が自分のものか」、次に「付け替え先の企業が自分のものか」の順に確かめる
-  if ((await prisma.application.count({ where: { id, userId } })) === 0) {
-    return { ok: false, error: "NOT_FOUND" };
-  }
-  if (!(await ownsCompany(userId, input.companyId))) {
-    return { ok: false, error: "COMPANY_NOT_FOUND" };
-  }
-  // 確認と更新の間に削除されることもあるので、更新の where にも userId を入れておく
+): Promise<boolean> {
   const { count } = await prisma.application.updateMany({ where: { id, userId }, data: input });
-  return count > 0 ? { ok: true } : { ok: false, error: "NOT_FOUND" };
+  return count > 0;
 }
 
 /**

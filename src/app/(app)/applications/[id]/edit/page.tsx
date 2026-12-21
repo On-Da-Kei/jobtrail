@@ -5,7 +5,6 @@ import { updateApplicationAction } from "@/features/applications/actions";
 import { ApplicationForm } from "@/features/applications/components/application-form";
 import { toDateInputValue } from "@/features/applications/format";
 import { getOwnedApplication } from "@/features/applications/queries";
-import { listCompanyOptions } from "@/features/companies/queries";
 import { requireUser } from "@/lib/auth-guard";
 
 export const metadata: Metadata = { title: "応募を編集 | JobTrail" };
@@ -26,18 +25,16 @@ export default function EditApplicationPage({ params }: PageProps<"/applications
 async function EditApplicationForm({ params }: { params: Params }) {
   const user = await requireUser();
   const { id } = await params;
-  const [application, companies] = await Promise.all([
-    getOwnedApplication(user.id, id),
-    listCompanyOptions(user.id),
-  ]);
+  const application = await getOwnedApplication(user.id, id);
   if (!application) notFound();
 
   return (
     <ApplicationForm
       action={updateApplicationAction.bind(null, application.id)}
-      companies={companies}
       defaultValues={{
-        companyId: application.companyId,
+        companyName: application.companyName,
+        companyUrl: application.companyUrl ?? "",
+        memo: application.memo ?? "",
         position: application.position,
         status: application.status,
         priority: String(application.priority),

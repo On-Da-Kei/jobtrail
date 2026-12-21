@@ -129,7 +129,7 @@ async function UpcomingInterviews() {
             href={`/applications/${i.application.id}`}
             className="text-muted-foreground underline-offset-4 hover:underline"
           >
-            {i.application.company.name} / {i.application.position}
+            {i.application.companyName} / {i.application.position}
           </Link>
         </li>
       ))}

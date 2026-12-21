@@ -6,9 +6,9 @@ import { createUser, resetDb } from "./helpers/db";
 const NOW = new Date("2026-12-16T03:00:00Z"); // 日本時間 12/16 12:00
 
 async function createApp(userId: string, status: "APPLIED" | "INTERVIEWING" | "OFFERED", position = "職種") {
-  const company = await prisma.company.create({ data: { userId, name: `${position}の会社` } });
+  const companyName = `${position}の会社`;
   return prisma.application.create({
-    data: { userId, companyId: company.id, position, status },
+    data: { userId, companyName, position, status },
   });
 }
 
@@ -58,7 +58,7 @@ describe("getUpcomingInterviews（直近の面接）", () => {
 
     expect(result.map((i) => i.stage)).toEqual(["二次面接", "最終面接"]);
     expect(result[0].application.position).toBe("自分の応募");
-    expect(result[0].application.company.name).toBe("自分の応募の会社");
+    expect(result[0].application.companyName).toBe("自分の応募の会社");
   });
 
   it("件数は limit まで（既定は5件）", async () => {

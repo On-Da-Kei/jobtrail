@@ -14,9 +14,9 @@ const { moveApplicationAction } = await import("@/features/applications/actions"
 const { revalidatePath } = await import("next/cache");
 
 async function createApp(userId: string, position = "職種") {
-  const company = await prisma.company.create({ data: { userId, name: `${position}の会社` } });
+  const companyName = `${position}の会社`;
   return prisma.application.create({
-    data: { userId, companyId: company.id, position, status: "APPLIED" },
+    data: { userId, companyName, position, status: "APPLIED" },
   });
 }
 
@@ -111,8 +111,8 @@ describe("listBoardApplications（ボードに並べる応募）", () => {
   it("自分の応募だけを、優先度の高い順 → 更新日の新しい順で返す", async () => {
     const a = await createUser();
     const b = await createUser();
-    const company = await prisma.company.create({ data: { userId: a.id, name: "A社" } });
-    const base = { userId: a.id, companyId: company.id, status: "APPLIED" as const };
+    const companyName = "A社";
+    const base = { userId: a.id, companyName, status: "APPLIED" as const };
     await prisma.application.createMany({
       data: [
         { ...base, position: "低", priority: 3, updatedAt: new Date("2026-12-10T00:00:00Z") },
@@ -125,7 +125,7 @@ describe("listBoardApplications（ボードに並べる応募）", () => {
     const result = await listBoardApplications(a.id, NOW);
 
     expect(result.map((r) => r.position)).toEqual(["高・新しい", "高・古い", "低"]);
-    expect(result[0].company.name).toBe("A社");
+    expect(result[0].companyName).toBe("A社");
   });
 
   it("次の面接は「現在以降で一番近いもの」を1件だけ含める（過去・日時未定は除く）", async () => {

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 import { createApplication } from "@/features/applications/queries";
-import { createCompany } from "@/features/companies/queries";
 import { interviewSchema, type InterviewInput } from "@/features/interviews/schema";
 import { createInterview, deleteInterview, updateInterview } from "@/features/interviews/queries";
 import { createUser, resetDb } from "./helpers/db";
@@ -50,9 +49,10 @@ describe("選考ステップの queries（所有者チェック）", () => {
   async function setup() {
     const a = await createUser();
     const b = await createUser();
-    const company = await createCompany(a.id, { name: "A社", url: null, industry: null, memo: null });
     const app = await createApplication(a.id, {
-      companyId: company.id,
+      companyName: "A社",
+      companyUrl: null,
+      memo: null,
       position: "Webエンジニア",
       status: "APPLIED",
       source: null,
@@ -61,8 +61,7 @@ describe("選考ステップの queries（所有者チェック）", () => {
       salaryMax: null,
       priority: 2,
     });
-    if (!app.ok) throw new Error("応募の作成に失敗");
-    return { a, b, applicationId: app.id };
+    return { a, b, applicationId: app };
   }
 
   it("自分の応募には選考ステップを追加・更新・削除できる", async () => {

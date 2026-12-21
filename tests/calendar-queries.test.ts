@@ -12,10 +12,8 @@ describe("getCalendarEvents（カレンダーの予定）", () => {
   it("自分の選考ステップとタスクのうち、範囲内（start を含み end を含まない）だけを返す", async () => {
     const a = await createUser();
     const b = await createUser();
-    const make = async (userId: string, name: string) => {
-      const company = await prisma.company.create({ data: { userId, name } });
-      return prisma.application.create({ data: { userId, companyId: company.id, position: "職種" } });
-    };
+    const make = (userId: string, companyName: string) =>
+      prisma.application.create({ data: { userId, companyName, position: "職種" } });
     const appA = await make(a.id, "自分の会社");
     const appB = await make(b.id, "他人の会社");
 

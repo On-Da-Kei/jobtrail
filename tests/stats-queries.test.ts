@@ -12,9 +12,9 @@ describe("getStatsSource（統計の材料）", () => {
     const a = await createUser();
     const b = await createUser();
     const make = async (userId: string, position: string) => {
-      const company = await prisma.company.create({ data: { userId, name: "会社" } });
+      const companyName = "会社";
       return prisma.application.create({
-        data: { userId, companyId: company.id, position, status: "INTERVIEWING", source: position },
+        data: { userId, companyName, position, status: "INTERVIEWING", source: position },
       });
     };
     const appA = await make(a.id, "自分");

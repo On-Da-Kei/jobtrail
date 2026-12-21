@@ -14,8 +14,8 @@ const loginAs = (userId: string) =>
   authMock.mockResolvedValue({ user: { id: userId, name: null, email: null }, expires: "" });
 
 async function createApp(userId: string) {
-  const company = await prisma.company.create({ data: { userId, name: "会社" } });
-  return prisma.application.create({ data: { userId, companyId: company.id, position: "職種" } });
+  const companyName = "会社";
+  return prisma.application.create({ data: { userId, companyName, position: "職種" } });
 }
 
 const form = (values: Record<string, string>) => {

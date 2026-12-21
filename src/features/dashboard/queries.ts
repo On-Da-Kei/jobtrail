@@ -29,7 +29,7 @@ export async function getUpcomingInterviews(userId: string, now: Date, limit = 5
     take: limit,
     include: {
       application: {
-        select: { id: true, position: true, company: { select: { name: true } } },
+        select: { id: true, position: true, companyName: true },
       },
     },
   });

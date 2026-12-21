@@ -29,7 +29,9 @@ describe("createGuest", () => {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     expect(user).toMatchObject({ isGuest: true, name: "ゲスト", email: null });
 
-    expect(await prisma.company.count({ where: { userId } })).toBe(8);
+    const apps = await prisma.application.findMany({ where: { userId }, select: { companyName: true, memo: true } });
+    expect(new Set(apps.map((a) => a.companyName)).size).toBe(8); // 同じ企業への応募が2件ある
+    expect(apps.filter((a) => a.memo).length).toBe(2);
     expect(await prisma.application.count({ where: { userId } })).toBe(10);
     expect(await prisma.interview.count({ where: { application: { userId } } })).toBe(16);
     expect(await prisma.task.count({ where: { application: { userId } } })).toBe(16);

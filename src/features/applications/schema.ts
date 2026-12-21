@@ -3,7 +3,8 @@ import { optionalDate, optionalInt, optionalText, requiredText } from "@/lib/for
 import { ApplicationStatus } from "./status";
 
 export const APPLICATION_FIELDS = [
-  "companyId",
+  "companyName",
+  "companyUrl",
   "position",
   "status",
   "source",
@@ -11,12 +12,19 @@ export const APPLICATION_FIELDS = [
   "salaryMin",
   "salaryMax",
   "priority",
+  "memo",
 ] as const;
 export type ApplicationField = (typeof APPLICATION_FIELDS)[number];
 
 export const applicationSchema = z
   .object({
-    companyId: requiredText("企業", 100),
+    companyName: requiredText("企業名", 100),
+    // http / https だけを許可する（javascript: などをリンクとして表示しないため）
+    companyUrl: optionalText(500).pipe(
+      z
+        .url({ protocol: /^https?$/, error: "http:// か https:// で始まる URL を入力してください" })
+        .nullable(),
+    ),
     position: requiredText("ポジション", 100),
     status: z.enum(ApplicationStatus, { error: "選考状況を選んでください" }),
     source: optionalText(50),
@@ -28,6 +36,7 @@ export const applicationSchema = z
       .int()
       .min(1, "優先度を選んでください")
       .max(3, "優先度を選んでください"),
+    memo: optionalText(2000),
   })
   .refine((v) => v.salaryMin == null || v.salaryMax == null || v.salaryMin <= v.salaryMax, {
     path: ["salaryMax"],

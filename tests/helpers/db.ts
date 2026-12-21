@@ -6,7 +6,7 @@ export async function resetDb(): Promise<void> {
     throw new Error("resetDb はテスト用DB（jobtrail_test）でのみ実行できます");
   }
   await prisma.$executeRawUnsafe(
-    `TRUNCATE TABLE interviews, applications, companies, sessions, accounts, verification_tokens, users CASCADE`,
+    `TRUNCATE TABLE interviews, applications, sessions, accounts, verification_tokens, users CASCADE`,
   );
 }
 

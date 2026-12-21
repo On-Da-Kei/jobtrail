@@ -26,7 +26,6 @@ model User {
 
   accounts     Account[]
   sessions     Session[]
-  companies    Company[]
   applications Application[]
 
   @@map("users")
@@ -96,29 +95,13 @@ enum InterviewResult {
   FAILED // 不通過
 }
 
-model Company {
-  id       String  @id @default(cuid())
-  userId   String  @map("user_id")
-  name     String
-  url      String?
-  industry String?
-  memo     String?
-
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  applications Application[]
-
-  @@unique([id, userId]) // 応募から (企業ID, 持ち主) の組で参照するため
-  @@index([userId])
-  @@map("companies")
-}
-
 model Application {
   id        String            @id @default(cuid())
   userId    String            @map("user_id")
-  companyId String            @map("company_id")
+  // 企業は応募ごとに入力する（同じ企業に同時に複数応募することはほぼないため、別テーブルにしない）
+  companyName String  @map("company_name")
+  companyUrl  String? @map("company_url")
+  memo        String?
   position  String
   status    ApplicationStatus @default(CONSIDERING)
   source    String? // 応募経路（転職サイト、エージェント、リファラルなど）
@@ -131,13 +114,10 @@ model Application {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // (企業ID, 持ち主) の組で参照する。他人の企業にぶら下がる応募を DB が拒否する
-  company    Company     @relation(fields: [companyId, userId], references: [id, userId], onDelete: Cascade)
   interviews Interview[]
   tasks      Task[]
 
   @@index([userId, status])
-  @@index([companyId, userId])
   @@map("applications")
 }
 

@@ -14,7 +14,6 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-const { deleteCompanyAction, updateCompanyAction } = await import("@/features/companies/actions");
 const { deleteApplicationAction, updateApplicationAction } = await import("@/features/applications/actions");
 const { deleteInterviewAction, updateInterviewAction, createInterviewAction } = await import(
   "@/features/interviews/actions"
@@ -32,12 +31,11 @@ const form = (values: Record<string, string>) => {
 async function setup() {
   const user = await createUser();
   authMock.mockResolvedValue({ user: { id: user.id, name: null, email: null }, expires: "" });
-  const company = await prisma.company.create({ data: { userId: user.id, name: "会社" } });
   const application = await prisma.application.create({
-    data: { userId: user.id, companyId: company.id, position: "職種" },
+    data: { userId: user.id, companyName: "会社", position: "職種" },
   });
   const interview = await prisma.interview.create({ data: { applicationId: application.id, stage: "一次面接" } });
-  return { user, company, application, interview };
+  return { user, application, interview };
 }
 
 describe("ID にオブジェクトが届いたとき", () => {
@@ -46,21 +44,13 @@ describe("ID にオブジェクトが届いたとき", () => {
     authMock.mockReset();
   });
 
-  it("企業：削除も更新もしない", async () => {
-    const { company } = await setup();
-    await deleteCompanyAction(INJECTED);
-    const result = await updateCompanyAction(INJECTED, {}, form({ name: "書き換え" }));
-    expect(result.message).toBe("企業が見つかりませんでした");
-    expect(await prisma.company.findUnique({ where: { id: company.id } })).toMatchObject({ name: "会社" });
-  });
-
   it("応募：削除も更新もしない", async () => {
-    const { company, application } = await setup();
+    const { application } = await setup();
     await expect(deleteApplicationAction(INJECTED)).rejects.toThrow("NEXT_REDIRECT");
     const result = await updateApplicationAction(
       INJECTED,
       {},
-      form({ companyId: company.id, position: "書き換え", status: "APPLIED", priority: "2" }),
+      form({ companyName: "会社", position: "書き換え", status: "APPLIED", priority: "2" }),
     );
     expect(result.message).toBe("応募が見つかりませんでした");
     expect(await prisma.application.findUnique({ where: { id: application.id } })).toMatchObject({ position: "職種" });

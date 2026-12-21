@@ -16,7 +16,7 @@ export type CalendarEvent = {
  * どちらも user_id を持たないので、親の応募をたどって持ち主を確かめる
  */
 export async function getCalendarEvents(userId: string, start: Date, end: Date): Promise<CalendarEvent[]> {
-  const application = { select: { id: true, company: { select: { name: true } } } } as const;
+  const application = { select: { id: true, companyName: true } } as const;
   const [interviews, tasks] = await Promise.all([
     prisma.interview.findMany({
       where: { application: { userId }, scheduledAt: { gte: start, lt: end } },
@@ -31,12 +31,12 @@ export async function getCalendarEvents(userId: string, start: Date, end: Date):
   return [
     ...interviews.flatMap((i) =>
       i.scheduledAt
-        ? [{ id: i.id, kind: "interview" as const, at: i.scheduledAt, title: i.stage, company: i.application.company.name, applicationId: i.application.id, done: i.result !== "PENDING" }]
+        ? [{ id: i.id, kind: "interview" as const, at: i.scheduledAt, title: i.stage, company: i.application.companyName, applicationId: i.application.id, done: i.result !== "PENDING" }]
         : [],
     ),
     ...tasks.flatMap((t) =>
       t.dueAt
-        ? [{ id: t.id, kind: "task" as const, at: t.dueAt, title: t.title, company: t.application.company.name, applicationId: t.application.id, done: t.completedAt !== null }]
+        ? [{ id: t.id, kind: "task" as const, at: t.dueAt, title: t.title, company: t.application.companyName, applicationId: t.application.id, done: t.completedAt !== null }]
         : [],
     ),
   ];

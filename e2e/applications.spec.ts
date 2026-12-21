@@ -4,23 +4,21 @@ import { startAsGuest } from "./helpers";
 const COMPANY = "E2Eテスト株式会社";
 const POSITION = "E2Eエンジニア";
 
-test("企業と応募を追加し、選考ステップを記録できる。別のゲストからは見えない", async ({ page, browser }) => {
+test("企業名を入れて応募を追加し、選考ステップを記録できる。別のゲストからは見えない", async ({ page, browser }) => {
   await startAsGuest(page);
 
-  // 企業を追加
-  await page.goto("/companies/new");
-  await page.getByLabel("企業名").fill(COMPANY);
-  await page.getByRole("button", { name: "追加する" }).click();
-  await expect(page).toHaveURL("/companies");
-  await expect(page.getByText(COMPANY)).toBeVisible();
-
-  // 応募を追加 → 詳細ページへ
+  // 応募を追加（企業名・URL・メモも同じ画面で入れる）→ 詳細ページへ
   await page.goto("/applications/new");
-  await page.getByLabel("企業").selectOption({ label: COMPANY });
+  await page.getByLabel("企業名").fill(COMPANY);
   await page.getByLabel("ポジション").fill(POSITION);
+  await page.getByLabel("企業の URL").fill("https://example.com/e2e");
+  await page.getByLabel("メモ").fill("E2Eのメモ");
   await page.getByRole("button", { name: "追加する" }).click();
   await expect(page).toHaveURL(/\/applications\/[^/]+$/);
   await expect(page.getByRole("heading", { name: new RegExp(POSITION) })).toBeVisible();
+  await expect(page.getByText(COMPANY)).toBeVisible();
+  await expect(page.getByRole("link", { name: "https://example.com/e2e" })).toBeVisible();
+  await expect(page.getByText("E2Eのメモ")).toBeVisible();
 
   // 選考ステップを記録
   await page.getByLabel("選考ステップ").fill("一次面接");

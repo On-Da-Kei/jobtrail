@@ -89,7 +89,7 @@ async function ApplicationList({ searchParams }: { searchParams: SearchParams })
           <TableBody>
             {applications.map((a) => (
               <TableRow key={a.id}>
-                <TableCell>{a.company.name}</TableCell>
+                <TableCell>{a.companyName}</TableCell>
                 <TableCell className="font-medium">
                   <Link href={`/applications/${a.id}`} className="underline-offset-4 hover:underline">
                     {a.position}

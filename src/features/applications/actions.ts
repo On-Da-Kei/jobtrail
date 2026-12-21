@@ -18,7 +18,7 @@ import { isApplicationStatus } from "./status";
 export type ApplicationFormState = FormState<ApplicationField>;
 
 // Server Action は誰でも直接呼び出せるので、毎回 requireUser() でログインを確かめる。
-// 送られてきた companyId や bind した id は書き換えられる前提で、id は isId で型を確かめ、所有者チェックは queries が行う。
+// bind した id は書き換えられる前提で、isId で型を確かめ、所有者チェックは queries が行う。
 
 function parse(formData: FormData) {
   return applicationSchema.safeParse(
@@ -26,11 +26,8 @@ function parse(formData: FormData) {
   );
 }
 
-const COMPANY_ERROR = { companyId: ["企業が見つかりません。選び直してください"] };
-
 function revalidateLists() {
   revalidatePath("/applications");
-  revalidatePath("/companies"); // 企業一覧の応募数も変わる
 }
 
 export async function createApplicationAction(
@@ -42,11 +39,10 @@ export async function createApplicationAction(
   const parsed = parse(formData);
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors, values };
 
-  const result = await createApplication(user.id, parsed.data);
-  if (!result.ok) return { errors: COMPANY_ERROR, values };
+  const id = await createApplication(user.id, parsed.data);
 
   revalidateLists();
-  redirect(`/applications/${result.id}`);
+  redirect(`/applications/${id}`);
 }
 
 export async function updateApplicationAction(
@@ -60,11 +56,8 @@ export async function updateApplicationAction(
   if (!parsed.success) return { errors: z.flattenError(parsed.error).fieldErrors, values };
   if (!isId(id)) return { message: "応募が見つかりませんでした", values };
 
-  const result = await updateApplication(user.id, id, parsed.data);
-  if (!result.ok) {
-    return result.error === "COMPANY_NOT_FOUND"
-      ? { errors: COMPANY_ERROR, values }
-      : { message: "応募が見つかりませんでした", values };
+  if (!(await updateApplication(user.id, id, parsed.data))) {
+    return { message: "応募が見つかりませんでした", values };
   }
 
   revalidateLists();

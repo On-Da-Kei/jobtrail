@@ -18,7 +18,7 @@ type TaskRow = {
   title: string;
   dueAt: Date | null;
   completedAt: Date | null;
-  application?: { id: string; position: string; company: { name: string } };
+  application?: { id: string; position: string; companyName: string };
 };
 
 export function toTaskItem(task: TaskRow, now: Date): TaskItem {
@@ -31,7 +31,7 @@ export function toTaskItem(task: TaskRow, now: Date): TaskItem {
     dueInput: toJstDateTimeInputValue(task.dueAt),
     application: task.application && {
       id: task.application.id,
-      label: `${task.application.company.name} / ${task.application.position}`,
+      label: `${task.application.companyName} / ${task.application.position}`,
     },
   };
 }

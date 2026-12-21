@@ -6,13 +6,13 @@ import { FormField } from "@/components/form-field";
 import { NativeSelect } from "@/components/native-select";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import type { ApplicationFormState } from "../actions";
 import type { ApplicationField } from "../schema";
 import { PRIORITY_LABELS, SOURCE_SUGGESTIONS, STATUSES, STATUS_LABELS } from "../status";
 
 type Props = {
   action: (prev: ApplicationFormState, formData: FormData) => Promise<ApplicationFormState>;
-  companies: { id: string; name: string }[];
   defaultValues?: Partial<Record<ApplicationField, string>>;
   submitLabel: string;
   cancelHref: string;
@@ -20,7 +20,6 @@ type Props = {
 
 export function ApplicationForm({
   action,
-  companies,
   defaultValues = {},
   submitLabel,
   cancelHref,
@@ -36,21 +35,14 @@ export function ApplicationForm({
     <form action={formAction} className="max-w-xl space-y-5">
       {state.message && <p className="text-sm text-destructive">{state.message}</p>}
 
-      <FormField label="企業" htmlFor="companyId" required error={error("companyId")}>
-        <NativeSelect
-          key={value("companyId")}
-          id="companyId"
-          name="companyId"
-          defaultValue={value("companyId")}
-          aria-invalid={!!error("companyId")}
-        >
-          <option value="">選択してください</option>
-          {companies.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </NativeSelect>
+      <FormField label="企業名" htmlFor="companyName" required error={error("companyName")}>
+        <Input
+          id="companyName"
+          name="companyName"
+          placeholder="株式会社〇〇"
+          defaultValue={value("companyName")}
+          aria-invalid={!!error("companyName")}
+        />
       </FormField>
 
       <FormField label="ポジション" htmlFor="position" required error={error("position")}>
@@ -60,6 +52,17 @@ export function ApplicationForm({
           placeholder="バックエンドエンジニア など"
           defaultValue={value("position")}
           aria-invalid={!!error("position")}
+        />
+      </FormField>
+
+      <FormField label="企業の URL" htmlFor="companyUrl" error={error("companyUrl")}>
+        <Input
+          id="companyUrl"
+          name="companyUrl"
+          type="url"
+          placeholder="https://example.com"
+          defaultValue={value("companyUrl")}
+          aria-invalid={!!error("companyUrl")}
         />
       </FormField>
 
@@ -144,6 +147,17 @@ export function ApplicationForm({
           />
         </FormField>
       </div>
+
+      <FormField label="メモ" htmlFor="memo" error={error("memo")}>
+        <Textarea
+          id="memo"
+          name="memo"
+          rows={5}
+          placeholder="企業の特徴、面接で聞かれそうなこと など"
+          defaultValue={value("memo")}
+          aria-invalid={!!error("memo")}
+        />
+      </FormField>
 
       <div className="flex gap-3">
         <Button type="submit" disabled={pending}>
