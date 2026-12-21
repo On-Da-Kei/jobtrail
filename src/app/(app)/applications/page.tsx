@@ -88,10 +88,15 @@ async function ApplicationList({ searchParams }: { searchParams: SearchParams })
           </TableHeader>
           <TableBody>
             {applications.map((a) => (
-              <TableRow key={a.id}>
+              // 行のどこを押しても詳細へ移る。リンクは1行に1つのまま、その当たり判定（::after）を
+              // 行いっぱいに広げる（各セルにリンクを置くと、キーボードで1行に何度も Tab を押すことになるため）
+              <TableRow key={a.id} className="relative cursor-pointer">
                 <TableCell>{a.companyName}</TableCell>
                 <TableCell className="font-medium">
-                  <Link href={`/applications/${a.id}`} className="underline-offset-4 hover:underline">
+                  <Link
+                    href={`/applications/${a.id}`}
+                    className="underline-offset-4 after:absolute after:inset-0 hover:underline"
+                  >
                     {a.position}
                   </Link>
                 </TableCell>

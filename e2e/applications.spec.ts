@@ -29,6 +29,14 @@ test("企業名を入れて応募を追加し、選考ステップを記録で�
   await page.goto("/applications");
   await expect(page.getByText(POSITION)).toBeVisible();
 
+  // 行のどこを押しても詳細へ移る。企業名のセルの位置をマウスで押す
+  // （セルの上にはリンクの透明な当たり判定が重なっているので、locator.click() は「別の要素がかぶっている」と止まる）
+  const box = await page.getByRole("cell", { name: COMPANY }).boundingBox();
+  if (!box) throw new Error("企業名のセルが見つからない");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page).toHaveURL(/\/applications\/[^/]+$/);
+  await expect(page.getByRole("heading", { name: new RegExp(POSITION) })).toBeVisible();
+
   // 別のブラウザ（＝別の cookie）で新しいゲストになると、追加した応募は見えない
   const other = await browser.newContext();
   const otherPage = await other.newPage();
